@@ -23,6 +23,7 @@ import {
   MessageSquarePlus,
   MapPinPlus,
   UserCheck,
+  Bug,
 } from "lucide-react";
 
 export type NavItem = { href: string; label: string; icon: LucideIcon };
@@ -97,6 +98,7 @@ export const navGroups: NavGroup[] = [
     items: [
       { href: "/legaldocs", label: "Legal Documents", icon: Scale },
       { href: "/adminlogs", label: "Audit Logs", icon: ScrollText },
+      { href: "/error-logs", label: "Error Log Monitor", icon: Bug },
     ],
   },
   {
