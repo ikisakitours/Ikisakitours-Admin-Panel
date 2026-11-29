@@ -6,8 +6,8 @@
   "price": "850",
   "discount": "12",
   "category": {
-    "en": "Cultural, Wildlife & Scenic Adventure",
-    "ja": "文化・野生動物＆絶景アドベンチャー"
+    "en": "Culture & Wildlife",
+    "ja": "文化と野生動物"
   },
   "origin": {
     "en": "Bandaranaike International Airport (BIA)",
@@ -437,8 +437,8 @@
         "ja": ["バンダラナイケ国際空港", "ハバラナ / シーギリヤ"]
       },
       "route": {
-        "en": ["Airport Pickup", "Scenic Countryside Highway", "Hotel Check-in", "Welcome Dinner"],
-        "ja": ["空港お迎え", "田園ハイウェイ", "ホテルチェックイン", "ウェルカムディナー"]
+        "en": ["Airport Pickup", "Highway Drive", "Hotel Check-in"],
+        "ja": ["空港お迎え", "ハイウェイ", "ホテル着"]
       },
       "details": {
         "en": [
@@ -455,8 +455,8 @@
         ]
       },
       "travelTime": {
-        "en": "Approx. 3.5 - 4 Hours",
-        "ja": "約3.5〜4時間"
+        "en": "Approx. 3.5 hours",
+        "ja": "約3.5時間"
       },
       "scenicStops": {
         "en": ["Coconut Triangle roadside plantation", "Kurunegala Lake"],
@@ -496,8 +496,8 @@
         "ja": ["シーギリヤ", "ポロンナルワ", "ハバラナ"]
       },
       "route": {
-        "en": ["Hotel", "Sigiriya Lion Rock Climb", "Local Village Lunch", "Polonnaruwa UNESCO Ruins", "Hotel"],
-        "ja": ["ホテル", "シーギリヤ登頂", "村のランチ", "ポロンナルワ遺跡", "ホテル"]
+        "en": ["Hotel", "Sigiriya Rock", "Polonnaruwa", "Hotel Return"],
+        "ja": ["ホテル", "シーギリヤ要塞", "ポロンナルワ", "ホテル帰着"]
       },
       "details": {
         "en": [
@@ -514,8 +514,8 @@
         ]
       },
       "travelTime": {
-        "en": "Approx. 2 Hours total transfers",
-        "ja": "移動合計約2時間"
+        "en": "Approx. 2 hours",
+        "ja": "約2時間"
       },
       "scenicStops": {
         "en": ["Parakrama Samudra giant ancient reservoir", "Minneriya Lotus Tank"],
@@ -545,8 +545,8 @@
         "ja": ["シーギリヤ", "ダンブッラ", "マータレー", "キャンディ"]
       },
       "route": {
-        "en": ["Hotel", "Dambulla Cave Temple", "Matale Spice Garden", "Kandy Tooth Temple", "Cultural Dance"],
-        "ja": ["ホテル", "ダンブッラ寺院", "スパイスガーデン", "仏歯寺参拝", "伝統舞踊ショー"]
+        "en": ["Hotel", "Dambulla Caves", "Matale Spices", "Kandy Hotel"],
+        "ja": ["ホテル", "ダンブッラ石窟", "マータレースパイス", "キャンディホテル"]
       },
       "details": {
         "en": [
@@ -563,8 +563,8 @@
         ]
       },
       "travelTime": {
-        "en": "Approx. 2.5 - 3 Hours",
-        "ja": "約2.5〜3時間"
+        "en": "Approx. 2.5 hours",
+        "ja": "約2.5時間"
       },
       "scenicStops": {
         "en": ["Dambulla Golden Buddha statue", "Kandy Lake Viewpoint"],
@@ -612,8 +612,8 @@
         ]
       },
       "travelTime": {
-        "en": "Approx. 3.5 Hours (Drive + Train)",
-        "ja": "約3.5時間（車＋列車）"
+        "en": "Approx. 3.5 hours",
+        "ja": "約3.5時間"
       },
       "scenicStops": {
         "en": ["Ramboda Twin Waterfalls", "St. Clair's Tea Viewpoint", "Highland Railway Bridges"],
@@ -643,8 +643,8 @@
         "ja": ["エラ", "デモダラ", "ラヴァナ滝"]
       },
       "route": {
-        "en": ["Nine Arch Bridge Hike", "Little Adam's Peak Trek", "Ravana Falls", "Café Hopping in Ella"],
-        "ja": ["ナインアーチ橋ハイキング", "リトルアダムスピーク", "ラヴァナ滝", "エラ散策"]
+        "en": ["Nine Arch Bridge", "Little Adam's Peak", "Ravana Falls", "Ella Town"],
+        "ja": ["ナインアーチ橋", "リトルアダムスピーク", "ラヴァナ滝", "エラ散策"]
       },
       "details": {
         "en": [
@@ -661,8 +661,8 @@
         ]
       },
       "travelTime": {
-        "en": "Local transfers around Ella",
-        "ja": "エラ周辺での短時間移動"
+        "en": "Approx. 1 hour",
+        "ja": "約1時間"
       },
       "scenicStops": {
         "en": ["Nine Arch Bridge tea view", "Ella Rock view from Peak", "Ravana Waterfall cascades"],
@@ -692,8 +692,8 @@
         "ja": ["エラ", "ウェッラワヤ", "ヤーラ国立公園"]
       },
       "route": {
-        "en": ["Scenic Mountain Descent", "Safari Lodge Check-in", "Afternoon 4x4 Yala Safari", "Wilderness Dinner"],
-        "ja": ["山岳地帯から平原へ移動", "サファリロッジ到着", "ヤーラ4WDサファリ", "ディナー"]
+        "en": ["Ella", "Yala Lodge", "4x4 Safari", "Lodge"],
+        "ja": ["エラ", "ヤーラロッジ", "4WDサファリ", "ロッジ"]
       },
       "details": {
         "en": [
@@ -741,8 +741,8 @@
         "ja": ["ヤーラ", "ミリッサ / ウェリガマ", "ゴール", "コロンボ"]
       },
       "route": {
-        "en": ["Yala", "Coastal Drive", "Stilt Fishermen Stop", "Galle Fort Walking Tour", "Southern Expressway", "Colombo"],
-        "ja": ["ヤーラ", "海沿いドライブ", "竹馬漁師見学", "ゴール要塞散策", "高速道路", "コロンボ"]
+        "en": ["Yala", "Galle Fort", "Expressway", "Colombo Hotel"],
+        "ja": ["ヤーラ", "ゴール要塞", "高速道路", "コロンボホテル"]
       },
       "details": {
         "en": [
@@ -790,8 +790,8 @@
         "ja": ["コロンボ", "バンダラナイケ国際空港 (BIA)"]
       },
       "route": {
-        "en": ["Gangaramaya Temple", "Independence Square", "Old Parliament", "Souvenir Shopping", "Airport Drop-off"],
-        "ja": ["ガンガラーマ寺院", "独立記念広場", "旧国会議事堂", "お土産店", "空港へ送迎"]
+        "en": ["Colombo", "Gangaramaya Temple", "Souvenirs", "Airport Drop-off"],
+        "ja": ["コロンボ", "ガンガラーマ寺院", "お土産店", "空港お見送り"]
       },
       "details": {
         "en": [
@@ -808,8 +808,8 @@
         ]
       },
       "travelTime": {
-        "en": "Approx. 45 Minutes to Airport",
-        "ja": "空港まで約45分"
+        "en": "Approx. 1 hour",
+        "ja": "約1時間"
       },
       "scenicStops": {
         "en": ["Galle Face Green seaside promenade", "Lotus Tower skyline"],

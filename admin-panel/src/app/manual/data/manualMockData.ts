@@ -233,23 +233,52 @@ STRICT SCHEMA & BUSINESS RULES (DO NOT BREAK ANY RULE):
 1. Keep ALL top-level and nested keys identical to sample-oneday-tour.json. Return ONLY valid raw JSON (no markdown explanations outside the JSON block).
 2. Bilingual Content: Populate BOTH "en" (natural luxury travel English) and "ja" (natural polite Japanese for travelers) for every translatable object.
 3. "type": Must be strictly "oneday".
-4. "slug": Generate a CONCISE, clean, lowercase hyphenated URL slug strictly from title.en ONLY (keep it short and elegant, e.g. 3 to 5 key words max like "sigiriya-dambulla-day-tour"; NEVER produce overly long or verbose slugs, and do NOT include titleEmphasis in the slug).
-5. "title" & "titleEmphasis" (CRITICAL GOLD HIGHLIGHT RULE):
+
+4. "category" (RULE 01 — SHORT & PUNCHY BADGE):
+   - Keep category VERY SHORT and punchy (1 to 2 words max, e.g. "Culture & Heritage" / "文化と遺産", "Wildlife Safari" / "野生動物サファリ", "Day Excursion" / "日帰り観光", "Scenic Adventure" / "絶景アドベンチャー", "Beach & Coastal" / "ビーチリゾート").
+   - NEVER write long sentences or multi-word paragraphs as category. It must fit cleanly in a small card badge pill.
+
+5. "origin" (RULE 02 — SINGLE CONCISE PICKUP LOCATION):
+   - Specify ONLY ONE clean starting pickup point (e.g. "Colombo" / "コロンボ", "Negombo" / "ネゴンボ", "Kandy" / "キャンディ", "Bandaranaike International Airport (BIA)" / "バンダラナイケ国際空港 (BIA)").
+   - Do NOT list 2 or 3 places (e.g. do NOT write "Colombo, Negombo, or Airport Hotel"). Just ONE single concise origin.
+
+6. "title" (RULE 03 — SHORT, UNIQUE & ELEGANT):
+   - Keep "title.en" and "title.ja" SHORT, UNIQUE, and SIMPLE (3 to 6 words max, e.g. "Sigiriya & Dambulla Heritage Discovery" / "シーギリヤとダンブッラ世界遺産の旅").
+   - Do NOT generate giant, cluttered, run-on titles.
+
+7. "titleEmphasis" (CRITICAL GOLD HIGHLIGHT RULE):
    - "titleEmphasis.en" MUST be an exact character-for-character substring inside "title.en".
    - "titleEmphasis.ja" MUST be an exact character-for-character substring inside "title.ja" using the EXACT SAME Japanese script (do NOT mix Kanji 究極 in title with Katakana アルティメット in titleEmphasis).
-6. "badge": Use ONLY one of these valid values:
-   "best_seller", "top_rated", "popular", "featured", "new_arrival", "exclusive", "limited_availability", "likely_to_sell_out", "instant_confirmation", "bucket_list", "all_inclusive", "family_friendly", "honeymoon_special", "unesco_heritage", "private_tour", "seasonal", "eco_friendly", "none".
-7. "pricingConfig.tiers": Must be contiguous with ZERO gaps and ZERO overlaps (e.g. 1-1, 2-2, 3-4, 5-7, 8-15). Per-person price must decrease as group size increases.
-8. "pricingConfig.options": Each add-on must have a unique "id" and "calculationType" set to strictly "per_person", "per_room", or "per_booking".
-9. "pricingConfig.pricingNotes": Provide 3 essential booking/pricing notes with "en" and "ja" translations for each "title" and "description":
-   - "DYNAMIC GROUP PRICING" / "ダイナミックグループ料金": explain that per-person rates drop as party size increases.
-   - "TRAVELER CATEGORIES" / "旅行者区分と料金": explain room-sharing rules for couples, child rates (ages 2-11), and infants under 2 free.
-   - "COMPREHENSIVE INCLUSIONS" / "充実のパッケージ内容": explain luxury vehicle, chauffeur guide, fuel, tolls, and admissions.
-10. "itinerary": Represents the single day schedule with Day 1 timeline, places, activities, and meals:
-   - "meals": { "en": ["Lunch Included"], "ja": ["昼食付き"] }
-   - "accommodation": { "en": ["Day Return Tour (No Overnight Accommodation)"], "ja": ["日帰りツアー（宿泊なし）"] }
-11. Do NOT include any image URLs or gallery files (I will upload gallery photos manually in the admin panel).
-12. PARAGRAPH-WISE WRITING RULE (CRITICAL): Write all long-form narrative (especially "description.en" and "description.ja", and itinerary details) in elegant, cohesive PARAGRAPHS separated by "\\n\\n" (minimum 2 to 3 well-formed paragraphs covering pickup & scenic morning drive, landmark exploration, authentic culinary/cultural encounter, and comfortable return). NEVER output a single giant unbroken wall of text.
+
+8. "badge" (RULE 09 — STRICT ENUM BADGE):
+   - Must strictly be ONE of these exact allowed values:
+     "best_seller" | "top_rated" | "popular" | "featured" | "new_arrival" | "exclusive" | "limited_availability" | "likely_to_sell_out" | "instant_confirmation" | "bucket_list" | "all_inclusive" | "family_friendly" | "honeymoon_special" | "unesco_heritage" | "private_tour" | "seasonal" | "eco_friendly"
+
+9. "slug": Generate a CONCISE, clean, lowercase hyphenated URL slug strictly from title.en ONLY (keep it short and elegant, e.g. 3 to 5 key words max like "sigiriya-dambulla-day-tour"; NEVER produce overly long slugs, and do NOT include titleEmphasis in the slug).
+
+10. "itinerary" (RULES 04, 05, 06, 07, 08 — SINGLE DAY SCHEDULE):
+   - "title" (RULE 04 — SHORT ITINERARY TITLE): Keep each day's title SHORT, UNIQUE, and SIMPLE (e.g. "Sigiriya Citadel & Dambulla Cave Sanctuary" / "シーギリヤ要塞とダンブッラ寺院"). Do NOT write long sentences.
+   - ITINERARY FIELD DEFINITIONS (RULE 05 — LOCATIONS VS ROUTE CLARITY):
+     * "locations": The main geographic cities/towns visited that day for map pins & search filtering (e.g. ["Colombo", "Dambulla", "Sigiriya"]).
+     * "route" (CRITICAL: SUPER SHORT TIMELINE ARROW — 3 TO 4 WAYPOINTS MAX):
+       The route's only purpose is to give the guest an instant visual timeline on the website UI (e.g. Start ➔ Waypoint ➔ End).
+       Keep it SUPER SHORT (1 to 3 words per item, max 3 to 4 items total, e.g. ["Airport Pickup", "Highway Drive", "Sigiriya", "Drop-off"] / ["空港お迎え", "ハイウェイ", "シーギリヤ", "お見送り"]).
+       NEVER put too much text or long descriptions in "route"! Too much text clutters the website UI and looks messy. Just give the guest a quick, clean idea of the travel flow.
+     * "scenicStops": Sightseeing landmarks, viewpoints, and photo stops observed along the route (e.g. ["Kurunegala Lake Panorama", "Kandalama Viewpoint"]).
+     * "activities": The specific actions and experiences done at those locations (e.g. ["Climb Sigiriya Lion Rock Fortress", "Explore Dambulla Painted Cave Temple", "Authentic Village Lunch"]).
+   - "meals" (RULE 06 — SHORT & INTUITIVE):
+     * Keep meals SHORT so travelers understand immediately (e.g. ["Lunch Included"] / ["昼食付き"] or ["Authentic Village Lunch Included"] / ["村のランチ付き"]). Do NOT write long culinary descriptions.
+   - "accommodation" (RULE 07 — ONE-DAY IS N/A):
+     * Strictly set to ["N/A (One-Day Tour)"] / ["日帰りツアー（宿泊なし）"].
+   - "travelTime" (RULE 08 — STRICT FORMAT: "Approx. 3.5 hours" ONLY — ZERO OTHER TEXT):
+     * MUST strictly follow the exact format: "Approx. X hours" in English (e.g. "Approx. 3.5 hours" or "Approx. 4 hours") and "約X時間" in Japanese (e.g. "約3.5時間" or "約4時間").
+     * Do NOT add ANY other text whatsoever! (NEVER write "total transfers", "each way", "drive time", or road notes. ONLY the exact format "Approx. X hours" / "約X時間" and nothing else).
+
+11. "pricingConfig.tiers": Must be contiguous with ZERO gaps and ZERO overlaps (e.g. 1-1, 2-2, 3-4, 5-7, 8-15). Per-person price must decrease as group size increases.
+12. "pricingConfig.options": Each add-on must have a unique "id" and "calculationType" set to strictly "per_person", "per_room", or "per_booking".
+13. "pricingConfig.pricingNotes": Provide 3 essential booking/pricing notes with "en" and "ja" translations for each "title" and "description" (Dynamic Group Pricing, Traveler Categories, Comprehensive Inclusions).
+14. Do NOT include any image URLs or gallery files (images are uploaded manually in the admin panel).
+15. PARAGRAPH-WISE WRITING RULE (CRITICAL): Write all long-form narrative (especially "description.en" and "description.ja", and itinerary details) in elegant, cohesive PARAGRAPHS separated by "\\n\\n" (minimum 2 to 3 well-formed paragraphs covering morning pickup & scenic drive, landmark exploration, authentic culinary/cultural encounter, and comfortable return). NEVER output a single giant unbroken wall of text.
 
 ---
 [PASTE sample-oneday-tour.json HERE]
@@ -271,23 +300,52 @@ STRICT SCHEMA & BUSINESS RULES (DO NOT BREAK ANY RULE):
 1. Keep ALL top-level and nested keys identical to sample-multiday-tour.json. Return ONLY valid raw JSON (no markdown explanations outside the JSON block).
 2. Bilingual Content: Populate BOTH "en" (natural luxury travel English) and "ja" (natural polite Japanese for travelers) for every translatable object.
 3. "type": Must be strictly "multiday".
-4. "slug": Generate a CONCISE, clean, lowercase hyphenated URL slug strictly from title.en ONLY (keep it short and elegant, e.g. 3 to 6 key words max like "kandy-scenic-tea-escape"; NEVER produce overly long or verbose slugs, and do NOT include titleEmphasis in the slug).
-5. "title" & "titleEmphasis" (CRITICAL GOLD HIGHLIGHT RULE):
+
+4. "category" (RULE 01 — SHORT & PUNCHY BADGE):
+   - Keep category VERY SHORT and punchy (1 to 2 words max, e.g. "Culture & Wildlife" / "文化と野生動物", "Scenic Hill Country" / "絶景高原", "Heritage Odyssey" / "世界遺産の旅", "Nature & Adventure" / "自然と冒険", "Grand Explorer" / "グランドツアー").
+   - NEVER write long sentences or multi-word paragraphs as category. It must fit cleanly in a small card badge pill.
+
+5. "origin" (RULE 02 — SINGLE CONCISE PICKUP LOCATION):
+   - Specify ONLY ONE clean starting pickup point (e.g. "Bandaranaike International Airport (BIA)" / "バンダラナイケ国際空港 (BIA)", "Colombo" / "コロンボ", "Negombo" / "ネゴンボ").
+   - Do NOT list 2 or 3 places (e.g. do NOT write "Airport, Colombo, or Negombo"). Just ONE single concise origin.
+
+6. "title" (RULE 03 — SHORT, UNIQUE & ELEGANT):
+   - Keep "title.en" and "title.ja" SHORT, UNIQUE, and SIMPLE (3 to 6 words max, e.g. "The Ultimate Sri Lanka Grand Explorer" / "究極のスリランカ・グランドエクスプローラー", "Kandy & Ella Scenic Odyssey" / "キャンディとエラ絶景の旅").
+   - Do NOT generate giant, verbose, or cluttered titles.
+
+7. "titleEmphasis" (CRITICAL GOLD HIGHLIGHT RULE):
    - "titleEmphasis.en" MUST be an exact character-for-character substring inside "title.en".
    - "titleEmphasis.ja" MUST be an exact character-for-character substring inside "title.ja" using the EXACT SAME Japanese script (do NOT mix Kanji 究極 in title with Katakana アルティメット in titleEmphasis).
-6. "badge": Use ONLY one of these valid values:
-   "best_seller", "top_rated", "popular", "featured", "new_arrival", "exclusive", "limited_availability", "likely_to_sell_out", "instant_confirmation", "bucket_list", "all_inclusive", "family_friendly", "honeymoon_special", "unesco_heritage", "private_tour", "seasonal", "eco_friendly", "none".
-7. "pricingConfig.tiers": Must be contiguous with ZERO gaps and ZERO overlaps (e.g. 1-1, 2-2, 3-4, 5-7, 8-15). Per-person price must decrease as group size increases.
-8. "pricingConfig.options": Each add-on must have a unique "id" and "calculationType" set to strictly "per_person", "per_room", or "per_booking".
-9. "pricingConfig.pricingNotes": Provide 3 essential booking/pricing notes with "en" and "ja" translations for each "title" and "description":
-   - "DYNAMIC GROUP PRICING" / "ダイナミックグループ料金": explain that per-person rates drop as party size increases.
-   - "TRAVELER CATEGORIES" / "旅行者区分と料金": explain room-sharing rules for couples, child rates (ages 2-11), and infants under 2 free.
-   - "COMPREHENSIVE INCLUSIONS" / "充実のパッケージ内容": explain luxury vehicle, chauffeur guide, fuel, tolls, and hotels.
-10. "itinerary": Array of days (Day 1, Day 2, Day 3...) where every day's "meals" and "accommodation" MUST be multilingual arrays:
-   - "meals": { "en": ["Breakfast Included", "Dinner Included"], "ja": ["朝食付き", "夕食付き"] }
-   - "accommodation": { "en": ["Hotel Name (4-Star or Boutique Villa)"], "ja": ["ホテル名（4つ星またはブティックヴィラ）"] }
-11. Do NOT include any image URLs or gallery files (I will upload gallery photos manually in the admin panel).
-12. PARAGRAPH-WISE WRITING RULE (CRITICAL): Write all long-form narrative in elegant, cohesive PARAGRAPHS separated by "\\n\\n". The main package "description.en" and "description.ja" must be written in 3 rich, inspiring paragraphs (covering tour concept, premier sightseeing & cultural highlights, and private chauffeur hospitality). Every itinerary day's description must also be written paragraph-wise detailing morning departure, daytime adventures, and evening relaxation. NEVER output an unbroken wall of text.
+
+8. "badge" (RULE 09 — STRICT ENUM BADGE):
+   - Must strictly be ONE of these exact allowed values:
+     "best_seller" | "top_rated" | "popular" | "featured" | "new_arrival" | "exclusive" | "limited_availability" | "likely_to_sell_out" | "instant_confirmation" | "bucket_list" | "all_inclusive" | "family_friendly" | "honeymoon_special" | "unesco_heritage" | "private_tour" | "seasonal" | "eco_friendly"
+
+9. "slug": Generate a CONCISE, clean, lowercase hyphenated URL slug strictly from title.en ONLY (keep it short and elegant, e.g. 3 to 6 key words max like "sri-lanka-grand-explorer"; NEVER produce overly long slugs, and do NOT include titleEmphasis in the slug).
+
+10. "itinerary" (RULES 04, 05, 06, 07, 08 — MULTI-DAY ITINERARY SCHEDULE):
+   - "title" (RULE 04 — SHORT ITINERARY TITLE): Keep each day's title SHORT, UNIQUE, and SIMPLE (e.g. "Arrival & Cultural Triangle Journey" / "到着と文化三角地帯への旅", "Nine Arch Bridge & Tea Trails" / "ナインアーチ橋と茶畑"). Do NOT write long sentences.
+   - ITINERARY FIELD DEFINITIONS (RULE 05 — LOCATIONS VS ROUTE CLARITY):
+     * "locations": The main geographic cities/towns visited that day for map pins & search filtering (e.g. If guests are picked up in Colombo, travel to Kandy, and end the day in Sigiriya -> locations = ["Colombo", "Kandy", "Sigiriya"]).
+     * "route" (CRITICAL: SUPER SHORT TIMELINE ARROW — 3 TO 4 WAYPOINTS MAX):
+       The route's only purpose is to give the guest an instant visual timeline on the website UI (e.g. Start ➔ Waypoint ➔ End).
+       Keep it SUPER SHORT (1 to 3 words per item, max 3 to 4 items total, e.g. ["Airport Pickup", "Highway Drive", "Sigiriya", "Hotel Check-in"] / ["空港お迎え", "ハイウェイ", "シーギリヤ", "ホテル着"]).
+       NEVER put too much text or long descriptions in "route"! Too much text clutters the website UI and looks messy. Just give the guest a quick, clean idea of the travel flow.
+     * "scenicStops": Sightseeing landmarks, viewpoints, and photo stops observed along the route (Example: ["Kandy Lake Viewpoint", "Kadugannawa Mountain Pass", "Dambulla Rock Panorama"]).
+     * "activities": The specific actions and experiences done at those locations (Example: ["Climb Sigiriya Lion Rock", "Stroll around Kandy Lake", "Visit Temple of the Tooth", "Tea Factory Tour"]).
+   - "meals" (RULE 06 — SHORT & INTUITIVE):
+     * Keep meals SHORT so travelers understand immediately (e.g. ["Breakfast Included", "Dinner Included"] / ["朝食付き", "夕食付き"], ["Breakfast Included"] / ["朝食付き"]). Do NOT write long recipe or menu paragraphs.
+   - "accommodation" (RULE 07 — HOTEL NAME & TIER ONLY):
+     * Specify the hotel name and star tier concisely (e.g. ["Amaya Lake Resort (4-Star)"] / ["アマヤレイクリゾート（4つ星）"] or ["Boutique Tea Estate Villa"] / ["ブティックティーヴィラ"]). Do NOT write long amenity descriptions.
+   - "travelTime" (RULE 08 — STRICT FORMAT: "Approx. 3.5 hours" ONLY — ZERO OTHER TEXT):
+     * MUST strictly follow the exact format: "Approx. X hours" in English (e.g. "Approx. 3.5 hours" or "Approx. 4 hours") and "約X時間" in Japanese (e.g. "約3.5時間" or "約4時間").
+     * Do NOT add ANY other text whatsoever! (NEVER write "total transfers", "each way", "drive time", or road notes. ONLY the exact format "Approx. X hours" / "約X時間" and nothing else).
+
+11. "pricingConfig.tiers": Must be contiguous with ZERO gaps and ZERO overlaps (e.g. 1-1, 2-2, 3-4, 5-7, 8-15). Per-person price must decrease as group size increases.
+12. "pricingConfig.options": Each add-on must have a unique "id" and "calculationType" set to strictly "per_person", "per_room", or "per_booking".
+13. "pricingConfig.pricingNotes": Provide 3 essential booking/pricing notes with "en" and "ja" translations for each "title" and "description" (Dynamic Group Pricing, Traveler Categories, Comprehensive Inclusions).
+14. Do NOT include any image URLs or gallery files (images are uploaded manually in the admin panel).
+15. PARAGRAPH-WISE WRITING RULE (CRITICAL): Write all long-form narrative in elegant, cohesive PARAGRAPHS separated by "\\n\\n". The main package "description.en" and "description.ja" must be written in 3 rich, inspiring paragraphs (covering tour concept, premier sightseeing & cultural highlights, and private chauffeur hospitality). Every itinerary day's description must also be written paragraph-wise detailing morning departure, daytime adventures, and evening relaxation. NEVER output an unbroken wall of text.
 
 ---
 [PASTE sample-multiday-tour.json HERE]
@@ -328,7 +386,7 @@ STRICT RULES:
 5. Provide natural, inspiring luxury travel copy in both English ("en") and Japanese ("ja").
 6. Include 4 to 6 strong bullet points in "highlights.en" and "highlights.ja".
 7. Do NOT include image fields (I will upload photos manually in the admin panel).
-8. PARAGRAPH-WISE WRITING RULE (CRITICAL): In "description.en" and "description.ja", write rich, inspiring storytelling structured into 2 to 3 distinct paragraphs separated by "\\n\\n" (covering geographic charm, cultural/wildlife significance, and traveler tips). Do NOT combine everything into one giant run-on paragraph.
+8. PARAGRAPH-WISE WRITING RULE (CRITICAL — RULE 10): In "description.en" and "description.ja", write rich, inspiring storytelling strictly structured into 2 to 3 distinct, cohesive PARAGRAPHS separated by "\\n\\n" (Paragraph 1: Geographic overview, landscape charm and natural setting; Paragraph 2: Historical, cultural, or wildlife significance; Paragraph 3: Practical visitor exploration tips and authentic local insights). NEVER produce a single unbroken wall of text or run-on paragraph.
 
 ---
 [PASTE sample-destination.json HERE]

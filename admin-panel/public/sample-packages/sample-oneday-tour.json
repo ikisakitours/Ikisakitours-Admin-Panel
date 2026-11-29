@@ -6,12 +6,12 @@
   "price": "110",
   "discount": "10",
   "category": {
-    "en": "Heritage & Cultural Sightseeing",
-    "ja": "文化・世界遺産観光"
+    "en": "Culture & Heritage",
+    "ja": "文化と遺産"
   },
   "origin": {
-    "en": "Bandaranaike International Airport (BIA) / Colombo",
-    "ja": "バンダラナイケ国際空港 (BIA) / コロンボ"
+    "en": "Colombo",
+    "ja": "コロンボ"
   },
   "duration": {
     "en": "1 Day (12-14 Hours)",
@@ -274,8 +274,8 @@
         "ja": ["空港 / コロンボ", "シーギリヤ", "ダンブッラ", "お見送り"]
       },
       "route": {
-        "en": ["Hotel / Airport Pickup", "Scenic Countryside Drive", "Sigiriya Climb", "Village Lunch", "Dambulla Caves", "Return Transfer"],
-        "ja": ["ホテル/空港お迎え", "田園ドライブ", "シーギリヤ登頂", "村の昼食", "ダンブッラ寺院", "帰着送迎"]
+        "en": ["Colombo Pickup", "Sigiriya Rock", "Dambulla Caves", "Colombo Drop-off"],
+        "ja": ["コロンボお迎え", "シーギリヤ要塞", "ダンブッラ石窟", "コロンボお見送り"]
       },
       "details": {
         "en": [
@@ -296,8 +296,8 @@
         ]
       },
       "travelTime": {
-        "en": "Approx. 4 hours each way",
-        "ja": "片道約4時間"
+        "en": "Approx. 4 hours",
+        "ja": "約4時間"
       },
       "scenicStops": {
         "en": ["Coconut Triangle roadside plantation", "Kurunegala Elephant Rock Viewpoint"],
@@ -309,20 +309,18 @@
       },
       "meals": {
         "en": [
-          "Lunch can be selected as an optional add-on",
-          "Free bottled water during travel"
+          "Lunch Included"
         ],
         "ja": [
-          "昼食はオプションで追加可能",
-          "移動中のミネラルウォーター無料"
+          "昼食付き"
         ]
       },
       "accommodation": {
         "en": [
-          "N/A (Day Tour - Return Transfer Included)"
+          "N/A (One-Day Tour)"
         ],
         "ja": [
-          "該当なし（日帰りツアー・送迎付き）"
+          "日帰りツアー（宿泊なし）"
         ]
       }
     }
