@@ -20,8 +20,13 @@ export function AdminToast({ toast, onDismiss }: AdminToastProps) {
   const onDismissRef = useRef(onDismiss);
   onDismissRef.current = onDismiss;
 
-  // Dynamic duration: standard messages ~4000ms, longer messages up to ~6500ms
-  const duration = toast
+  // Dynamic duration:
+  // - Errors: 5 minutes (300,000ms) so admins have plenty of time to read/diagnose, or close manually via "X".
+  // - Success / Info / Warning: kept untouched with sleek quick dynamic timer (~3.8s to ~6.5s).
+  const isError = toast?.variant === "error";
+  const duration = isError
+    ? 300000 // 5 minutes
+    : toast
     ? Math.max(3800, Math.min(6500, toast.message.length * 60))
     : 4000;
 
