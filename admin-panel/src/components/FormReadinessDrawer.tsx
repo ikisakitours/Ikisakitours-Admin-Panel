@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
+import { createPortal } from "react-dom";
 import {
   CheckCircle2,
   AlertCircle,
@@ -39,6 +40,34 @@ export function FormReadinessDrawer({
 }: FormReadinessDrawerProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [filterTab, setFilterTab] = useState<FilterTab>("all");
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  // Lock both body and html scroll while drawer is open so the page underneath cannot scroll
+  useEffect(() => {
+    if (!isOpen) return;
+    const origBodyOverflow = document.body.style.overflow;
+    const origHtmlOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = origBodyOverflow;
+      document.documentElement.style.overflow = origHtmlOverflow;
+    };
+  }, [isOpen]);
+
+  // Close drawer with Escape key
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsOpen(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen]);
 
   const totalItemsCount = items.length;
   const completedItems = useMemo(() => items.filter((item) => item.isComplete), [items]);
@@ -108,7 +137,7 @@ export function FormReadinessDrawer({
     <>
       {/* ─────────────────────────────────────────────────────────────
           1. Vertical Floating Dock / Pill on the RIGHT EDGE
-             (Positioned vertically at top-40, matching user's marked location)
+             (Original vertical orientation, position: fixed right-0 top-40)
          ───────────────────────────────────────────────────────────── */}
       <div className="fixed right-0 top-40 z-[100] select-none">
         <button
@@ -139,121 +168,138 @@ export function FormReadinessDrawer({
                 r="12"
                 className={allCompleted ? "text-emerald-400" : "text-amber-400"}
                 strokeWidth="3"
-                strokeDasharray={75.4}
-                strokeDashoffset={75.4 - (75.4 * completionPercentage) / 100}
+                strokeDasharray={2 * Math.PI * 12}
+                strokeDashoffset={2 * Math.PI * 12 * (1 - completionPercentage / 100)}
                 strokeLinecap="round"
                 stroke="currentColor"
                 fill="transparent"
               />
             </svg>
-            <span className="absolute text-[9px] font-mono font-extrabold text-white">
+            <span className="absolute text-[10px] font-bold font-mono">
               {completionPercentage}%
             </span>
           </div>
 
-          {/* Vertical Text Label */}
-          <div className="flex items-center gap-2 [writing-mode:vertical-rl] rotate-180 text-[10px] font-extrabold tracking-widest uppercase text-slate-300 group-hover:text-white transition-colors">
-            <span>Form Status</span>
-            {!allCompleted && (
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping" />
+          {/* Vertical Text Header */}
+          <div className="flex flex-col items-center gap-1 py-1">
+            <span
+              className="text-[11px] font-bold tracking-widest uppercase font-mono writing-mode-vertical"
+              style={{ writingMode: "vertical-rl", textOrientation: "mixed" }}
+            >
+              FORM STATUS
+            </span>
+          </div>
+
+          {/* Badge: Number of remaining empty fields */}
+          <div className="flex flex-col items-center gap-1">
+            {allCompleted ? (
+              <span className="p-1 rounded-full bg-emerald-500/20 text-emerald-400">
+                <CheckCircle2 className="w-4 h-4" />
+              </span>
+            ) : (
+              <div
+                className="flex items-center justify-center px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40"
+                title={`${totalEmptyCount} empty fields need attention`}
+              >
+                {totalEmptyCount} Empty
+              </div>
             )}
           </div>
 
-          {/* Empty Count Badge */}
-          {totalEmptyCount > 0 ? (
-            <span className="px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[9px] font-mono font-bold">
-              {totalEmptyCount} Empty
-            </span>
-          ) : (
-            <span className="w-2 h-2 rounded-full bg-emerald-400" />
-          )}
-
-          {/* Toggle Icon */}
-          <div className="text-slate-400 group-hover:text-white transition-colors">
+          {/* Toggle Indicator Arrow */}
+          <div className="pt-1 text-slate-400 group-hover:text-white transition-colors">
             {isOpen ? <PanelRightClose className="w-3.5 h-3.5" /> : <PanelRightOpen className="w-3.5 h-3.5" />}
           </div>
         </button>
       </div>
 
       {/* ─────────────────────────────────────────────────────────────
-          2. Collapsible Right-Side Drawer (Highest z-index: z-[110])
+          2. Collapsible Right-Side Drawer via Portal directly to body
+             (Full screen coverage, 0px bottom gap, locked background)
          ───────────────────────────────────────────────────────────── */}
-      {isOpen && (
+      {isOpen && mounted && typeof document !== "undefined" && createPortal(
         <div
-          className="fixed inset-0 z-[110] bg-slate-950/50 backdrop-blur-xs transition-opacity animate-in fade-in duration-200"
+          className="fixed inset-0 z-[9999] bg-slate-950/65 backdrop-blur-xs transition-opacity animate-in fade-in duration-200 overflow-hidden"
           onClick={() => setIsOpen(false)}
+          onWheel={(e) => e.stopPropagation()}
+          onTouchMove={(e) => e.stopPropagation()}
         >
+          {/* Slide-Over Panel (Locked top-0 to bottom-0 with zero bottom gap) */}
           <div
-            className="absolute top-0 right-0 bottom-0 w-full max-w-md bg-white dark:bg-gray-900 border-l border-slate-200 dark:border-gray-800 shadow-2xl flex flex-col z-[120] animate-in slide-in-from-right duration-300"
+            className="fixed inset-y-0 right-0 top-0 bottom-0 w-full max-w-md bg-white dark:bg-gray-900 border-l border-slate-200 dark:border-gray-800 shadow-2xl flex flex-col h-full h-screen h-[100dvh] z-[10000] animate-in slide-in-from-right duration-300"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Drawer Header */}
-            <div className="relative p-5 pr-14 border-b border-slate-100 dark:border-gray-800 bg-slate-50/80 dark:bg-gray-800/50 flex items-start justify-between">
+            {/* Drawer Header (Fixed top, never shrinks) */}
+            <div className="shrink-0 relative p-5 pr-14 border-b border-slate-100 dark:border-gray-800 bg-slate-50/80 dark:bg-gray-800/50 flex items-start justify-between">
               <div className="min-w-0 pr-2">
                 <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                   <Sparkles className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
                   <span className="truncate">{entityTitle} Field Tracker</span>
                 </h3>
                 <p className="text-[11px] text-slate-500 dark:text-gray-400 mt-0.5">
-                  Click any field to auto-close & jump to input.
+                  Click any field to auto-close &amp; jump to input.
                 </p>
               </div>
 
+              {/* Close Button */}
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
-                className="absolute top-4 right-4 p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-gray-800 transition-colors cursor-pointer"
-                title="Close Field Tracker"
+                className="absolute top-4 right-4 p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-gray-800 transition-colors cursor-pointer"
+                aria-label="Close drawer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            {/* Overall Progress Gauge */}
-            <div className="p-4 bg-indigo-50/60 dark:bg-indigo-950/40 border-b border-indigo-100 dark:border-indigo-900/50 flex items-center justify-between">
+            {/* Overall Progress Gauge (Fixed, never shrinks) */}
+            <div className="shrink-0 p-4 bg-indigo-50/60 dark:bg-indigo-950/40 border-b border-indigo-100 dark:border-indigo-900/50 flex items-center justify-between">
               <div className="space-y-0.5">
                 <span className="text-xs font-bold text-indigo-950 dark:text-indigo-200">
                   {completionPercentage}% Form Completed
                 </span>
-                <p className="text-[10px] text-indigo-700 dark:text-indigo-300 font-medium">
+                <p className="text-[11px] text-indigo-700 dark:text-indigo-300 font-medium">
                   {allCompleted
-                    ? "🟢 All fields are filled and ready!"
-                    : `⚠️ ${totalEmptyCount} field${totalEmptyCount !== 1 ? "s are" : " is"} currently empty`}
+                    ? "✨ All required fields filled! Ready to publish."
+                    : `⚠️ ${totalEmptyCount} fields are currently empty`}
                 </p>
               </div>
 
-              <div className="text-right font-mono text-xs font-bold text-indigo-900 dark:text-indigo-300">
+              <div className="text-xs font-mono font-bold text-indigo-900 dark:text-indigo-300">
                 {totalCompletedCount}/{totalItemsCount} Filled
               </div>
             </div>
 
-            {/* Quick Filter Tabs */}
-            <div className="flex items-center gap-1.5 px-4 py-2.5 bg-slate-100/70 dark:bg-gray-800/60 border-b border-slate-200/80 dark:border-gray-800 text-xs">
+            {/* Quick Filter Tabs (Fixed, never shrinks) */}
+            <div className="shrink-0 flex items-center gap-1.5 px-4 py-2.5 bg-slate-100/70 dark:bg-gray-800/60 border-b border-slate-200/80 dark:border-gray-800 text-xs">
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-gray-500 flex items-center gap-1 mr-1">
                 <Filter className="w-3 h-3" /> Filter:
               </span>
+
               <button
                 type="button"
                 onClick={() => setFilterTab("all")}
                 className={`px-2.5 py-1 rounded-lg font-semibold text-[11px] transition-all cursor-pointer ${
                   filterTab === "all"
-                    ? "bg-white dark:bg-gray-700 text-slate-900 dark:text-white shadow-xs"
-                    : "text-slate-600 dark:text-gray-400 hover:text-slate-900"
+                    ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-xs"
+                    : "text-slate-600 dark:text-gray-400 hover:bg-slate-200/60 dark:hover:bg-gray-700/50"
                 }`}
               >
                 All ({totalItemsCount})
               </button>
+
               <button
                 type="button"
                 onClick={() => setFilterTab("empty")}
                 className={`px-2.5 py-1 rounded-lg font-semibold text-[11px] transition-all cursor-pointer flex items-center gap-1 ${
                   filterTab === "empty"
-                    ? "bg-amber-500 text-white shadow-xs"
-                    : "text-amber-700 dark:text-amber-400 hover:bg-amber-100/60 dark:hover:bg-amber-950/40"
+                    ? "bg-amber-600 text-white shadow-xs"
+                    : "text-amber-800 dark:text-amber-300 hover:bg-amber-100/60 dark:hover:bg-amber-950/40"
                 }`}
               >
                 <span>Empty ({totalEmptyCount})</span>
               </button>
+
               <button
                 type="button"
                 onClick={() => setFilterTab("filled")}
@@ -267,8 +313,8 @@ export function FormReadinessDrawer({
               </button>
             </div>
 
-            {/* Field Checklist Content */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-2">
+            {/* Field Checklist Content (flex-1 min-h-0 ensures clean scroll without pushing footer) */}
+            <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-2 overscroll-contain">
               {displayedItems.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-12 text-center text-slate-400">
                   <CheckCircle2 className="w-8 h-8 text-emerald-500 mb-2" />
@@ -334,8 +380,8 @@ export function FormReadinessDrawer({
               )}
             </div>
 
-            {/* Footer Admin Notice & SEO Best Practice */}
-            <div className="p-4 bg-slate-50 dark:bg-gray-800/50 border-t border-slate-100 dark:border-gray-800 text-[11px] leading-relaxed space-y-2.5">
+            {/* Footer Admin Notice & SEO Best Practice (Fixed bottom, never shrinks) */}
+            <div className="shrink-0 p-4 bg-slate-50 dark:bg-gray-800/50 border-t border-slate-100 dark:border-gray-800 text-[11px] leading-relaxed space-y-2.5">
               <div className="flex items-start gap-2">
                 <span className="text-sm shrink-0 select-none mt-0.5">💡</span>
                 <div className="space-y-1">
@@ -356,7 +402,8 @@ export function FormReadinessDrawer({
               </div>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );

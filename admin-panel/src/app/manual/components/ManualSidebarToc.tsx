@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { BookMarked, Download, FileJson, X } from "lucide-react";
 import {
   MANUAL_TOC_ITEMS,
@@ -28,6 +29,25 @@ export function ManualSidebarToc({
   onSelectSection,
   onClearSearch,
 }: ManualSidebarTocProps) {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  // Lock both body and html scroll while drawer is open to prevent page underneath from scrolling
+  useEffect(() => {
+    if (!isOpen) return;
+    const originalBodyOverflow = document.body.style.overflow;
+    const originalHtmlOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = originalBodyOverflow;
+      document.documentElement.style.overflow = originalHtmlOverflow;
+    };
+  }, [isOpen]);
+
   // Close drawer with Escape key
   useEffect(() => {
     if (!isOpen) return;
@@ -38,30 +58,34 @@ export function ManualSidebarToc({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, onClose]);
 
-  if (!isOpen) return null;
+  if (!isOpen || !mounted) return null;
 
   const handlePick = (id: ManualSectionId) => {
     onSelectSection(id);
     onClose();
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex justify-end">
-      {/* Backdrop */}
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[9999] overflow-hidden"
+      onWheel={(e) => e.stopPropagation()}
+      onTouchMove={(e) => e.stopPropagation()}
+    >
+      {/* Full-screen Backdrop */}
       <div
         onClick={onClose}
-        className="fixed inset-0 bg-slate-950/45 backdrop-blur-xs animate-in fade-in duration-150"
+        className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs transition-opacity animate-in fade-in duration-150"
       />
 
-      {/* Slide-Over Drawer Panel */}
+      {/* Slide-Over Drawer Panel (Locked top-0 to bottom-0 full height via portal) */}
       <aside
         role="dialog"
         aria-modal="true"
         aria-label="Guide Contents"
-        className="relative z-10 flex h-full w-full max-w-sm flex-col bg-white shadow-2xl border-l border-slate-200 animate-in slide-in-from-right duration-200"
+        className="fixed inset-y-0 right-0 top-0 bottom-0 z-[10000] flex h-full h-screen h-[100dvh] w-full max-w-sm flex-col bg-white shadow-2xl border-l border-slate-200 animate-in slide-in-from-right duration-200"
       >
-        {/* Drawer Header */}
-        <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 bg-slate-950 text-white">
+        {/* Drawer Header (Fixed top, never shrinks) */}
+        <div className="shrink-0 flex items-center justify-between border-b border-slate-100 px-5 py-4 bg-slate-950 text-white">
           <div className="flex items-center gap-2.5">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/15 border border-emerald-400/30 text-emerald-300">
               <BookMarked className="w-4 h-4" />
@@ -86,8 +110,8 @@ export function ManualSidebarToc({
           </button>
         </div>
 
-        {/* Scrollable Sections List */}
-        <nav className="flex-1 overflow-y-auto p-4 space-y-1.5">
+        {/* Scrollable Sections List (flex-1 min-h-0 ensures it scrolls without pushing footer out) */}
+        <nav className="flex-1 min-h-0 overflow-y-auto p-4 space-y-1.5 overscroll-contain">
           {MANUAL_TOC_ITEMS.map((item) => {
             if (!matchingSectionIds.has(item.id)) return null;
             const active = activeSection === item.id;
@@ -137,8 +161,8 @@ export function ManualSidebarToc({
           )}
         </nav>
 
-        {/* Drawer Footer: Sample JSON Templates */}
-        <div className="border-t border-slate-200 bg-indigo-50/70 p-4 space-y-2.5">
+        {/* Drawer Footer: Sample JSON Templates (Fixed bottom, shrink-0, full visibility) */}
+        <div className="shrink-0 border-t border-slate-200 bg-indigo-50/70 p-4 space-y-2.5">
           <div className="flex items-center gap-2 text-indigo-800">
             <FileJson className="w-4 h-4 shrink-0" />
             <h3 className="text-[11px] font-extrabold uppercase tracking-wider">
@@ -161,6 +185,7 @@ export function ManualSidebarToc({
           </div>
         </div>
       </aside>
-    </div>
+    </div>,
+    document.body
   );
 }
