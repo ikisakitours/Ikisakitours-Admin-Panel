@@ -1,4 +1,6 @@
 // src/lib/api-client.ts
+import { buildBackendError } from '@/utils/errorHelper';
+
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api';
 const ADMIN_KEY = process.env.NEXT_PUBLIC_ADMIN_API_KEY || '';
 
@@ -28,10 +30,11 @@ export async function fetcher<T>(endpoint: string, options: RequestInit = {}): P
       }
       throw new Error('Your administrative session has timed out. Please sign in again.');
     }
-    const message = Array.isArray(errorData.message)
-      ? errorData.message.join(", ")
-      : errorData.message || `API Error: ${response.status} ${response.statusText}`;
-    throw new Error(message);
+    throw buildBackendError(
+      errorData,
+      `API Error: ${response.status} ${response.statusText}`,
+      response.status
+    );
   }
 
   return response.json();

@@ -1,120 +1,130 @@
 "use client";
 
 import React from "react";
-import { Search, X, RefreshCw, CheckCircle2 } from "lucide-react";
-import type { ErrorSeverity, ErrorSource } from "../data/errorLogMockData";
+import { Search, X, RefreshCw, Trash2 } from "lucide-react";
+import type { ErrorLogSeverity } from "@/services/errorLogs.service";
 
-export type DismissFilter = "active" | "dismissed" | "all";
+export type ResolvedFilter = "unresolved" | "resolved" | "all";
 
 interface ErrorLogFiltersProps {
   search: string;
   onSearchChange: (v: string) => void;
-  severityFilter: ErrorSeverity | "all";
-  onSeverityChange: (v: ErrorSeverity | "all") => void;
-  sourceFilter: ErrorSource | "all";
-  onSourceChange: (v: ErrorSource | "all") => void;
-  dismissFilter: DismissFilter;
-  onDismissFilterChange: (v: DismissFilter) => void;
-  uniqueSources: ErrorSource[];
+  severityFilter: ErrorLogSeverity | "";
+  onSeverityChange: (v: ErrorLogSeverity | "") => void;
+  methodFilter: string;
+  onMethodChange: (v: string) => void;
+  resolvedFilter: ResolvedFilter;
+  onResolvedFilterChange: (v: ResolvedFilter) => void;
+  loading: boolean;
+  clearing: boolean;
   hasActiveFilters: boolean;
   onResetFilters: () => void;
-  onDismissAll: () => void;
-  totalActive: number;
+  onRefresh: () => void;
+  onClearResolved: () => void;
 }
+
+const SEVERITIES: Array<{ label: string; value: ErrorLogSeverity | "" }> = [
+  { label: "All", value: "" },
+  { label: "CRITICAL", value: "CRITICAL" },
+  { label: "ERROR", value: "ERROR" },
+  { label: "WARN", value: "WARN" },
+];
+
+const METHODS = ["", "GET", "POST", "PATCH", "DELETE"];
 
 export function ErrorLogFilters({
   search,
   onSearchChange,
   severityFilter,
   onSeverityChange,
-  sourceFilter,
-  onSourceChange,
-  dismissFilter,
-  onDismissFilterChange,
-  uniqueSources,
+  methodFilter,
+  onMethodChange,
+  resolvedFilter,
+  onResolvedFilterChange,
+  loading,
+  clearing,
   hasActiveFilters,
   onResetFilters,
-  onDismissAll,
-  totalActive,
+  onRefresh,
+  onClearResolved,
 }: ErrorLogFiltersProps) {
   return (
     <div className="rounded-2xl bg-white border border-slate-200 p-4 shadow-xs space-y-3">
-      {/* Row 1: Search */}
-      <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-        <div className="relative w-full sm:w-72 shrink-0">
+      <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+        {/* Search Input */}
+        <div className="relative w-full lg:w-80 shrink-0">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input
             type="text"
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search by title, message, endpoint, source or status code…"
-            className="w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-10 pr-9 py-2 text-xs font-medium text-slate-900 placeholder:text-slate-400 outline-none focus:border-emerald-500 focus:bg-white transition-all"
+            placeholder="Search errorId (ERR-...), path, message, errorCode..."
+            className="w-full rounded-xl border border-slate-200 bg-slate-50/60 pl-10 pr-9 py-2 text-xs font-mono text-slate-900 placeholder:text-slate-400 outline-none focus:border-slate-900 focus:bg-white transition-all"
           />
           {search && (
             <button
               type="button"
               onClick={() => onSearchChange("")}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+              aria-label="Clear search"
             >
               <X className="w-3.5 h-3.5" />
             </button>
           )}
         </div>
 
-        {/* Right-side actions */}
+        {/* Filter Controls */}
         <div className="flex flex-wrap items-center gap-2">
-          {/* Severity pills */}
-          {(["all", "critical", "error", "warning", "info"] as const).map((s) => (
-            <button
-              key={s}
-              type="button"
-              onClick={() => onSeverityChange(s)}
-              className={`px-3 py-1.5 rounded-xl text-[11px] font-bold transition-all cursor-pointer border ${
-                severityFilter === s
-                  ? s === "critical"
-                    ? "bg-red-600 text-white border-red-600 shadow-xs"
-                    : s === "error"
-                    ? "bg-orange-500 text-white border-orange-500 shadow-xs"
-                    : s === "warning"
-                    ? "bg-amber-500 text-white border-amber-500 shadow-xs"
-                    : s === "info"
-                    ? "bg-blue-500 text-white border-blue-500 shadow-xs"
-                    : "bg-slate-900 text-white border-slate-900 shadow-xs"
-                  : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
-              }`}
-            >
-              {s === "all" ? "All" : s.charAt(0).toUpperCase() + s.slice(1)}
-            </button>
-          ))}
+          {/* Severity Pills */}
+          <div className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-50 p-1 gap-0.5">
+            {SEVERITIES.map((s) => (
+              <button
+                key={s.label}
+                type="button"
+                onClick={() => onSeverityChange(s.value)}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold font-mono transition-all cursor-pointer ${
+                  severityFilter === s.value
+                    ? s.value === "CRITICAL"
+                      ? "bg-red-600 text-white shadow-xs"
+                      : s.value === "ERROR"
+                        ? "bg-orange-500 text-white shadow-xs"
+                        : s.value === "WARN"
+                          ? "bg-amber-500 text-white shadow-xs"
+                          : "bg-slate-900 text-white shadow-xs"
+                    : "text-slate-600 hover:text-slate-900 hover:bg-white"
+                }`}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
 
-          <span className="h-5 w-px bg-slate-200" />
-
-          {/* Source dropdown */}
+          {/* Method Filter */}
           <select
-            value={sourceFilter}
-            onChange={(e) => onSourceChange(e.target.value as ErrorSource | "all")}
-            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 outline-none focus:border-emerald-500 cursor-pointer shadow-2xs"
+            aria-label="Filter by HTTP method"
+            value={methodFilter}
+            onChange={(e) => onMethodChange(e.target.value)}
+            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-mono font-bold text-slate-700 outline-none focus:border-slate-900 cursor-pointer shadow-2xs"
           >
-            <option value="all">All Sources</option>
-            {uniqueSources.map((s) => (
-              <option key={s} value={s}>
-                {s.replace(/-service$/, "")}
+            {METHODS.map((m) => (
+              <option key={m || "ALL"} value={m}>
+                {m ? m : "All Methods"}
               </option>
             ))}
           </select>
 
-          {/* Dismiss filter */}
+          {/* Status Filter */}
           <select
-            value={dismissFilter}
-            onChange={(e) => onDismissFilterChange(e.target.value as DismissFilter)}
-            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 outline-none focus:border-emerald-500 cursor-pointer shadow-2xs"
+            aria-label="Filter by resolved status"
+            value={resolvedFilter}
+            onChange={(e) => onResolvedFilterChange(e.target.value as ResolvedFilter)}
+            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 outline-none focus:border-slate-900 cursor-pointer shadow-2xs"
           >
-            <option value="active">Active only</option>
-            <option value="dismissed">Dismissed only</option>
-            <option value="all">Show all</option>
+            <option value="unresolved">Unresolved</option>
+            <option value="resolved">Resolved</option>
+            <option value="all">All Status</option>
           </select>
 
-          {/* Clear filters */}
           {hasActiveFilters && (
             <button
               type="button"
@@ -122,31 +132,32 @@ export function ErrorLogFilters({
               className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-100 hover:bg-slate-200 px-3 py-2 text-xs font-bold text-slate-600 transition-colors cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
-              Clear
+              <span>Reset</span>
             </button>
           )}
 
-          {/* Dismiss All */}
-          {totalActive > 0 && (
-            <button
-              type="button"
-              onClick={onDismissAll}
-              className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-100 hover:bg-red-50 hover:border-red-200 hover:text-red-600 px-3 py-2 text-xs font-bold text-slate-600 transition-colors cursor-pointer"
-            >
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              Dismiss All
-            </button>
-          )}
-
-          {/* Refresh hint */}
+          {/* Refresh */}
           <button
             type="button"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-500 hover:bg-slate-50 transition-colors shadow-2xs cursor-pointer"
-            title="Reset to initial data"
-            onClick={onResetFilters}
+            onClick={onRefresh}
+            disabled={loading}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors shadow-2xs cursor-pointer disabled:opacity-50"
+            title="Refresh logs"
           >
-            <RefreshCw className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Reset</span>
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin text-slate-900" : ""}`} />
+            <span>Refresh</span>
+          </button>
+
+          {/* Clear Resolved */}
+          <button
+            type="button"
+            onClick={onClearResolved}
+            disabled={clearing || loading}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 px-3 py-2 text-xs font-bold text-red-700 transition-colors cursor-pointer disabled:opacity-50"
+            title="Delete all resolved error logs from database"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>{clearing ? "Clearing..." : "Clear Resolved"}</span>
           </button>
         </div>
       </div>

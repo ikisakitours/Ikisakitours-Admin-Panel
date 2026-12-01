@@ -1,103 +1,76 @@
 "use client";
 
 import React from "react";
-import {
-  AlertCircle,
-  AlertTriangle,
-  CheckCircle2,
-  Info,
-  ShieldAlert,
-} from "lucide-react";
-import type { AdminErrorLog } from "../data/errorLogMockData";
+import { AlertCircle, Clock, Layers, ShieldAlert } from "lucide-react";
+import type { ErrorLogStats } from "@/services/errorLogs.service";
 
 interface ErrorLogSummaryBarProps {
-  logs: AdminErrorLog[];
+  stats: ErrorLogStats;
+  loading?: boolean;
 }
 
-export function ErrorLogSummaryBar({ logs }: ErrorLogSummaryBarProps) {
-  const active = logs.filter((l) => !l.dismissed);
-  const critical = active.filter((l) => l.severity === "critical").length;
-  const errors = active.filter((l) => l.severity === "error").length;
-  const warnings = active.filter((l) => l.severity === "warning").length;
-  const infos = active.filter((l) => l.severity === "info").length;
-  const dismissed = logs.filter((l) => l.dismissed).length;
+export function ErrorLogSummaryBar({ stats, loading = false }: ErrorLogSummaryBarProps) {
+  const fmt = (n: number) => (loading ? "—" : n.toLocaleString());
 
   return (
-    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5">
-      {/* Hero: Total Active */}
-      <div className="col-span-2 md:col-span-1 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-800 p-4 text-white shadow-md relative overflow-hidden">
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+      {/* 1. Total Errors */}
+      <div className="rounded-2xl bg-gradient-to-br from-slate-950 to-slate-900 p-4 text-white shadow-md border border-slate-800">
         <div className="flex items-center justify-between">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-300">
-            Active Alerts
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            Total Errors
           </span>
-          {active.length > 0 ? (
-            <span className="h-2 w-2 rounded-full bg-red-400 animate-ping" />
-          ) : (
-            <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-          )}
+          <Layers className="w-3.5 h-3.5 text-slate-400" />
         </div>
-        <p className="mt-2 text-3xl font-black tracking-tight">{active.length}</p>
-        <p className="mt-0.5 text-[11px] text-slate-400">
-          {active.length === 0 ? "System is clean" : "Needs attention"}
-        </p>
+        <p className="mt-2 text-3xl font-black font-mono tracking-tight">{fmt(stats.total)}</p>
+        <p className="mt-0.5 text-[11px] text-slate-400">Persisted in PostgreSQL</p>
       </div>
 
-      {/* Critical */}
-      <div className="rounded-2xl bg-white border border-red-200/80 p-4 shadow-xs">
-        <div className="flex items-center justify-between">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-            Critical
-          </span>
-          <ShieldAlert className="w-3.5 h-3.5 text-red-600" />
-        </div>
-        <p className="mt-2 text-2xl font-black text-red-700">{critical}</p>
-        <p className="mt-0.5 text-[11px] text-red-500 font-medium">
-          {critical > 0 ? "Immediate action" : "No critical issues"}
-        </p>
-      </div>
-
-      {/* Errors */}
+      {/* 2. Unresolved */}
       <div className="rounded-2xl bg-white border border-orange-200/80 p-4 shadow-xs">
         <div className="flex items-center justify-between">
           <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-            Errors
+            Unresolved
           </span>
           <AlertCircle className="w-3.5 h-3.5 text-orange-500" />
         </div>
-        <p className="mt-2 text-2xl font-black text-orange-700">{errors}</p>
-        <p className="mt-0.5 text-[11px] text-orange-500 font-medium">
-          {errors > 0 ? "API / validation" : "None"}
+        <p className="mt-2 text-3xl font-black font-mono text-orange-700">{fmt(stats.unresolved)}</p>
+        <p className="mt-0.5 text-[11px] text-orange-600 font-medium">
+          {stats.unresolved > 0 ? "Needs developer review" : "All issues resolved"}
         </p>
       </div>
 
-      {/* Warnings */}
-      <div className="rounded-2xl bg-white border border-amber-200/80 p-4 shadow-xs">
+      {/* 3. Critical Unresolved */}
+      <div className="rounded-2xl bg-white border border-red-200/80 p-4 shadow-xs">
         <div className="flex items-center justify-between">
           <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-            Warnings
+            Critical Unresolved
           </span>
-          <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
+          <div className="flex items-center gap-1.5">
+            {stats.criticalUnresolved > 0 && (
+              <span className="h-2 w-2 rounded-full bg-red-500 animate-ping" />
+            )}
+            <ShieldAlert className="w-3.5 h-3.5 text-red-600" />
+          </div>
         </div>
-        <p className="mt-2 text-2xl font-black text-amber-700">{warnings}</p>
-        <p className="mt-0.5 text-[11px] text-amber-500 font-medium">
-          {warnings > 0 ? "Partial / soft issues" : "None"}
+        <p className="mt-2 text-3xl font-black font-mono text-red-700">
+          {fmt(stats.criticalUnresolved)}
+        </p>
+        <p className="mt-0.5 text-[11px] text-red-600 font-medium">
+          {stats.criticalUnresolved > 0 ? "Immediate attention" : "Zero critical open"}
         </p>
       </div>
 
-      {/* Info + Dismissed */}
-      <div className="col-span-2 md:col-span-3 lg:col-span-1 rounded-2xl bg-white border border-slate-200/90 p-4 shadow-xs">
+      {/* 4. Last 24h */}
+      <div className="rounded-2xl bg-white border border-slate-200 p-4 shadow-xs">
         <div className="flex items-center justify-between">
           <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-            Info / Dismissed
+            Last 24h
           </span>
-          <CheckCircle2 className="w-3.5 h-3.5 text-slate-400" />
+          <Clock className="w-3.5 h-3.5 text-indigo-500" />
         </div>
-        <p className="mt-2 text-2xl font-black text-slate-700">
-          {infos + dismissed}
-        </p>
-        <p className="mt-0.5 text-[11px] text-slate-400 font-medium">
-          {infos} info · {dismissed} dismissed
-        </p>
+        <p className="mt-2 text-3xl font-black font-mono text-slate-900">{fmt(stats.last24h)}</p>
+        <p className="mt-0.5 text-[11px] text-slate-500 font-medium">Rolling 24-hour window</p>
       </div>
     </div>
   );

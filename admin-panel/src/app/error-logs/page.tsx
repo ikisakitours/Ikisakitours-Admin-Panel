@@ -1,205 +1,261 @@
 "use client";
 
-import { useState, useMemo, useCallback } from "react";
-import { RefreshCw, Bug } from "lucide-react";
-
-import { ErrorLogSummaryBar } from "./components/ErrorLogSummaryBar";
-import { ErrorLogFilters, type DismissFilter } from "./components/ErrorLogFilters";
-import { ErrorLogTable, type SortKey, type SortDir } from "./components/ErrorLogTable";
-import { ErrorDetailModal } from "./components/ErrorDetailModal";
+import { useState, useEffect, useCallback } from "react";
+import { AlertTriangle, ShieldAlert, Terminal } from "lucide-react";
 import {
-  mockErrorLogs,
-  type AdminErrorLog,
-  type ErrorSeverity,
-  type ErrorSource,
-} from "./data/errorLogMockData";
+  errorLogsService,
+  type ErrorLogSeverity,
+  type ErrorLogStats,
+  type SystemErrorLog,
+} from "@/services/errorLogs.service";
+import { formatBackendErrorMessage } from "@/utils/errorHelper";
+import { AdminToast, type AdminToastState, type ToastVariant } from "@/components/AdminToast";
+import { ErrorLogSummaryBar } from "./components/ErrorLogSummaryBar";
+import { ErrorLogFilters, type ResolvedFilter } from "./components/ErrorLogFilters";
+import { ErrorLogTable } from "./components/ErrorLogTable";
+import { ErrorDetailModal } from "./components/ErrorDetailModal";
 
-// ─── Severity sort order ──────────────────────────────────────────────────────
-const SEVERITY_ORDER: Record<ErrorSeverity, number> = {
-  critical: 0,
-  error: 1,
-  warning: 2,
-  info: 3,
+const DEFAULT_STATS: ErrorLogStats = {
+  total: 0,
+  unresolved: 0,
+  criticalUnresolved: 0,
+  last24h: 0,
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
-// HOW TO CONNECT TO REAL DATA:
-//   Replace `mockErrorLogs` initial state with a fetch from your API.
-//   Or add a useEffect that calls your API and sets `setLogs(realData)`.
-// ─────────────────────────────────────────────────────────────────────────────
+const PAGE_LIMIT = 25;
 
 export default function ErrorLogsPage() {
-  // ── Data state ───────────────────────────────────────────────────────────
-  const [logs, setLogs] = useState<AdminErrorLog[]>(mockErrorLogs);
-  const [selectedLog, setSelectedLog] = useState<AdminErrorLog | null>(null);
+  const [logs, setLogs] = useState<SystemErrorLog[]>([]);
+  const [stats, setStats] = useState<ErrorLogStats>(DEFAULT_STATS);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
 
-  // ── Filter state ─────────────────────────────────────────────────────────
+  const [loading, setLoading] = useState(true);
+  const [listError, setListError] = useState<string | null>(null);
+  const [clearing, setClearing] = useState(false);
+
+  // Filters
   const [search, setSearch] = useState("");
-  const [severityFilter, setSeverityFilter] = useState<ErrorSeverity | "all">("all");
-  const [sourceFilter, setSourceFilter] = useState<ErrorSource | "all">("all");
-  const [dismissFilter, setDismissFilter] = useState<DismissFilter>("active");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [severityFilter, setSeverityFilter] = useState<ErrorLogSeverity | "">("");
+  const [methodFilter, setMethodFilter] = useState("");
+  const [resolvedFilter, setResolvedFilter] = useState<ResolvedFilter>("unresolved");
 
-  // ── Sort state ───────────────────────────────────────────────────────────
-  const [sortKey, setSortKey] = useState<SortKey>("timestamp");
-  const [sortDir, setSortDir] = useState<SortDir>("desc");
+  // Detail inspector modal
+  const [selectedLog, setSelectedLog] = useState<SystemErrorLog | null>(null);
+  const [loadingDetail, setLoadingDetail] = useState(false);
+  const [updatingResolve, setUpdatingResolve] = useState(false);
 
-  // ── Actions ──────────────────────────────────────────────────────────────
-  const handleDismiss = useCallback((id: string) => {
-    setLogs((prev) => prev.map((l) => (l.id === id ? { ...l, dismissed: true } : l)));
+  // Toast
+  const [toast, setToast] = useState<AdminToastState | null>(null);
+  const notify = useCallback((message: string, variant: ToastVariant = "info") => {
+    setToast({ id: Date.now(), message, variant });
   }, []);
 
-  const handleDismissAll = useCallback(() => {
-    setLogs((prev) => prev.map((l) => ({ ...l, dismissed: true })));
-  }, []);
+  // Debounce search query (300ms)
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search]);
 
-  const handleSort = useCallback(
-    (key: SortKey) => {
-      if (sortKey === key) {
-        setSortDir((d) => (d === "asc" ? "desc" : "asc"));
-      } else {
-        setSortKey(key);
-        setSortDir("desc");
+  const fetchLogs = useCallback(async () => {
+    try {
+      setLoading(true);
+      setListError(null);
+
+      const resolvedParam =
+        resolvedFilter === "all" ? "all" : resolvedFilter === "resolved" ? true : false;
+
+      const res = await errorLogsService.getErrorLogs({
+        page,
+        limit: PAGE_LIMIT,
+        severity: severityFilter,
+        method: methodFilter,
+        resolved: resolvedParam,
+        search: debouncedSearch,
+      });
+
+      setLogs(res.data || []);
+      setTotal(res.total || 0);
+      setHasMore(Boolean(res.hasMore));
+      setStats(res.stats || DEFAULT_STATS);
+    } catch (err) {
+      const msg = formatBackendErrorMessage(err);
+      setListError(msg);
+      notify(msg, "error");
+    } finally {
+      setLoading(false);
+    }
+  }, [page, severityFilter, methodFilter, resolvedFilter, debouncedSearch, notify]);
+
+  useEffect(() => {
+    queueMicrotask(() => {
+      void fetchLogs();
+    });
+  }, [fetchLogs]);
+
+  const handleSelectLog = async (log: SystemErrorLog) => {
+    setSelectedLog(log);
+    try {
+      setLoadingDetail(true);
+      const fresh = await errorLogsService.getErrorLogById(log.id);
+      if (fresh && fresh.id) {
+        setSelectedLog(fresh);
       }
-    },
-    [sortKey]
-  );
+    } catch {
+      // Keep row data cleanly if detail request fails
+    } finally {
+      setLoadingDetail(false);
+    }
+  };
+
+  const handleToggleResolve = async (id: string, resolved: boolean) => {
+    try {
+      setUpdatingResolve(true);
+      const updated = await errorLogsService.toggleResolveErrorLog(id, resolved);
+      setSelectedLog(updated);
+      notify(
+        resolved
+          ? `Marked ${updated.errorId} as resolved.`
+          : `Reopened ${updated.errorId}.`,
+        resolved ? "success" : "info"
+      );
+      await fetchLogs();
+    } catch (err) {
+      notify(formatBackendErrorMessage(err), "error");
+    } finally {
+      setUpdatingResolve(false);
+    }
+  };
+
+  const handleClearResolved = async () => {
+    if (!window.confirm("Permanently delete all resolved error logs from PostgreSQL?")) {
+      return;
+    }
+    try {
+      setClearing(true);
+      const res = await errorLogsService.clearErrorLogs(true);
+      notify(res.message || "Cleared resolved error logs.", "success");
+      setPage(1);
+      await fetchLogs();
+    } catch (err) {
+      notify(formatBackendErrorMessage(err), "error");
+    } finally {
+      setClearing(false);
+    }
+  };
 
   const hasActiveFilters =
     search.trim() !== "" ||
-    severityFilter !== "all" ||
-    sourceFilter !== "all" ||
-    dismissFilter !== "active";
+    severityFilter !== "" ||
+    methodFilter !== "" ||
+    resolvedFilter !== "unresolved";
 
-  const handleResetFilters = useCallback(() => {
+  const handleResetFilters = () => {
     setSearch("");
-    setSeverityFilter("all");
-    setSourceFilter("all");
-    setDismissFilter("active");
-  }, []);
+    setDebouncedSearch("");
+    setSeverityFilter("");
+    setMethodFilter("");
+    setResolvedFilter("unresolved");
+    setPage(1);
+  };
 
-  // ── Derived data ──────────────────────────────────────────────────────────
-  const uniqueSources = useMemo(
-    () => [...new Set(logs.map((l) => l.source))],
-    [logs]
-  );
-
-  const filteredLogs = useMemo(() => {
-    let result = [...logs];
-
-    if (search.trim()) {
-      const q = search.toLowerCase();
-      result = result.filter(
-        (l) =>
-          l.title.toLowerCase().includes(q) ||
-          l.message.toLowerCase().includes(q) ||
-          l.source.toLowerCase().includes(q) ||
-          l.endpoint?.toLowerCase().includes(q) ||
-          String(l.statusCode).includes(q)
-      );
-    }
-
-    if (severityFilter !== "all") result = result.filter((l) => l.severity === severityFilter);
-    if (sourceFilter !== "all") result = result.filter((l) => l.source === sourceFilter);
-
-    if (dismissFilter === "active") result = result.filter((l) => !l.dismissed);
-    else if (dismissFilter === "dismissed") result = result.filter((l) => l.dismissed);
-
-    result.sort((a, b) => {
-      let cmp = 0;
-      if (sortKey === "timestamp") {
-        cmp = new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime();
-      } else if (sortKey === "severity") {
-        cmp = SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity];
-      } else if (sortKey === "source") {
-        cmp = a.source.localeCompare(b.source);
-      } else if (sortKey === "statusCode") {
-        cmp = (a.statusCode ?? 0) - (b.statusCode ?? 0);
-      }
-      return sortDir === "asc" ? cmp : -cmp;
-    });
-
-    return result;
-  }, [logs, search, severityFilter, sourceFilter, dismissFilter, sortKey, sortDir]);
-
-  const totalActive = logs.filter((l) => !l.dismissed).length;
-  const totalDismissed = logs.filter((l) => l.dismissed).length;
-
-  // ── Render ────────────────────────────────────────────────────────────────
   return (
     <div className="min-h-screen bg-slate-50/50 py-6 px-4 sm:px-6">
-      <div className="max-w-7xl mx-auto space-y-6">
+      <AdminToast toast={toast} onDismiss={() => setToast(null)} />
 
-        {/* ── Page Header (matches managepackages pattern) ── */}
+      <div className="max-w-7xl mx-auto space-y-6">
+        {/* Page Header */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
           <div>
+            <div className="flex items-center gap-2 mb-1">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-950 text-emerald-400 font-mono text-[10px] font-bold uppercase tracking-wider">
+                <ShieldAlert className="w-3 h-3" />
+                SUPER_ADMIN ONLY
+              </span>
+              <span className="font-mono text-[10px] text-slate-400 uppercase tracking-wider">
+                system_error_logs · PostgreSQL
+              </span>
+            </div>
             <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
-              <Bug className="w-6 h-6 text-red-500" />
-              Error Log Monitor
+              <Terminal className="w-6 h-6 text-slate-900" />
+              Developer Error Logs
             </h1>
             <p className="text-xs text-slate-500 mt-1">
-              Backend API errors, validation failures, upload issues and frontend exceptions.
-              Click any row or the{" "}
-              <span className="font-semibold text-slate-700">↗</span> icon to inspect the full
-              error including raw backend response.
+              Centralized runtime exception stream captured by <code className="font-mono text-slate-700">AllExceptionsFilter</code>. Click any row to inspect stack traces, request payloads, and user context.
             </p>
-          </div>
-
-          <div className="flex items-center gap-2 self-start sm:self-auto">
-            
-
-            {/* Reset to mock button */}
-            <button
-              type="button"
-              onClick={() => setLogs(mockErrorLogs)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors shadow-2xs cursor-pointer"
-              title="Reset to mock data"
-            >
-              <RefreshCw className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Refresh</span>
-            </button>
           </div>
         </div>
 
-        {/* ── KPI Summary Bar ── */}
-        <ErrorLogSummaryBar logs={logs} />
+        {/* Summary Stats Bar */}
+        <ErrorLogSummaryBar stats={stats} loading={loading && logs.length === 0} />
 
-        {/* ── Filters ── */}
+        {/* Filter Bar */}
         <ErrorLogFilters
           search={search}
           onSearchChange={setSearch}
           severityFilter={severityFilter}
-          onSeverityChange={setSeverityFilter}
-          sourceFilter={sourceFilter}
-          onSourceChange={setSourceFilter}
-          dismissFilter={dismissFilter}
-          onDismissFilterChange={setDismissFilter}
-          uniqueSources={uniqueSources}
+          onSeverityChange={(v) => {
+            setSeverityFilter(v);
+            setPage(1);
+          }}
+          methodFilter={methodFilter}
+          onMethodChange={(v) => {
+            setMethodFilter(v);
+            setPage(1);
+          }}
+          resolvedFilter={resolvedFilter}
+          onResolvedFilterChange={(v) => {
+            setResolvedFilter(v);
+            setPage(1);
+          }}
+          loading={loading}
+          clearing={clearing}
           hasActiveFilters={hasActiveFilters}
           onResetFilters={handleResetFilters}
-          onDismissAll={handleDismissAll}
-          totalActive={totalActive}
+          onRefresh={() => void fetchLogs()}
+          onClearResolved={() => void handleClearResolved()}
         />
 
-        {/* ── Log Table ── */}
-        <ErrorLogTable
-          logs={filteredLogs}
-          total={logs.length}
-          dismissed={totalDismissed}
-          sortKey={sortKey}
-          sortDir={sortDir}
-          onSort={handleSort}
-          onDismiss={handleDismiss}
-          onOpenDetail={setSelectedLog}
-        />
-
+        {/* Error Banner or Log Table */}
+        {listError ? (
+          <div className="rounded-2xl bg-red-50 border border-red-200 p-8 text-center space-y-3">
+            <AlertTriangle className="w-8 h-8 text-red-500 mx-auto" />
+            <p className="text-sm font-bold text-red-800">{listError}</p>
+            <button
+              type="button"
+              onClick={() => void fetchLogs()}
+              className="px-4 py-2 bg-red-100 hover:bg-red-200 text-red-800 text-xs font-bold rounded-xl transition-colors cursor-pointer"
+            >
+              Try Again
+            </button>
+          </div>
+        ) : (
+          <ErrorLogTable
+            logs={logs}
+            loading={loading}
+            total={total}
+            page={page}
+            limit={PAGE_LIMIT}
+            hasMore={hasMore}
+            onPageChange={setPage}
+            onSelectLog={(log) => void handleSelectLog(log)}
+          />
+        )}
       </div>
 
-      {/* ── Error Detail Modal ── */}
+      {/* Technical Inspector Modal */}
       {selectedLog && (
         <ErrorDetailModal
           log={selectedLog}
+          loadingDetail={loadingDetail}
+          updatingResolve={updatingResolve}
           onClose={() => setSelectedLog(null)}
-          onDismiss={handleDismiss}
+          onToggleResolve={(id, resolved) => void handleToggleResolve(id, resolved)}
         />
       )}
     </div>

@@ -726,4 +726,37 @@ Every JSON-importable module in the Admin Panel has a ready-to-download template
 
 ---
 
+## 14. Media Ordering & Error Reference Guide
+
+### 14.1 Drag & Drop Photo Reordering (Packages, Blogs & Destinations)
+
+- **Reorder Photos Without Deleting or Re-Cropping:**
+  - Across **Add/Edit Tour Packages**, **Add/Edit Blogs**, and **Add/Edit Destinations**, you no longer need to delete and re-upload photos if they were added in the wrong order.
+  - Simply click and drag any photo card left, right, up, or down and drop it into the position you want.
+- **Instant Cover / Hero Selection (`#1`):**
+  - Each photo displays its position badge (`#1`, `#2`, `#3`, etc.). Moving any photo into the **#1** spot immediately sets it as the main **Cover / Hero** image for website cards and banners.
+- **Mix Saved & New Photos While Editing:**
+  - When editing an existing package, blog, or destination, previously saved photos and newly added photos appear together in one list. You can freely drag a brand-new photo into the **#1** Cover/Hero spot even ahead of older saved photos.
+- **Safe Re-Cropping:**
+  - Clicking the crop button on a newly added photo lets you adjust its framing right in its current spot. If you press **Cancel**, the photo stays safely in place without being removed.
+
+### 14.2 Error Reference Codes in Admin Alerts
+
+- **Clear Messages + Reference Number (`Ref: ERR-...`):**
+  - Whenever an unexpected error occurs while saving or loading data, the red alert popup shows a clear, easy-to-read explanation for staff along with a short reference code at the end (for example, `(Ref: ERR-004FB3FE)`).
+  - If you ever run into an issue you cannot resolve, simply note or share that short `ERR-...` reference code with the Super Admin so they can look up the exact cause right away.
+
+### 14.3 Developer Error Logs Page (`/error-logs`, Super Admin Only)
+
+- **Super Admin Exclusive Access:**
+  - Only the **Super Admin** can see **Developer Error Logs** in the left sidebar and open `/error-logs`. Regular staff and managers do not see this section.
+- **Live Summary & Quick Filtering:**
+  - Shows four summary cards at the top: **Total Errors**, **Unresolved**, **Critical Unresolved**, and **Last 24h**.
+  - Includes a search box (search by reference ID, page path, or message) alongside filters for **Severity**, **Action Type**, and **Status** (`Unresolved`, `Resolved`, or `All`), plus **Refresh** and **Clear Resolved** buttons.
+- **Click-to-Inspect Details & Resolution:**
+  - Clicking any row opens a full details window showing what the admin saw on screen, the full error details, who triggered it, and one-click copy buttons.
+  - Once an issue is fixed, the Super Admin can click **Mark as Resolved** (or **Reopen** if needed), and use **Clear Resolved** to clean up finished entries.
+
+---
+
 _Maintained by **Two2Flod** for **Ikisaki Tours** (`www.ikisakitours.com`)._

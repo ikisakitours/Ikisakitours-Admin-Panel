@@ -159,6 +159,11 @@ export function getRoleMeta(roleKey?: string): RoleDefinition {
  * Checks whether a given pathname is permitted for a given user role.
  */
 export function isRoutePermitted(pathname: string, userRole?: string): boolean {
+  // 0. Developer Error Logs are strictly restricted to SUPER_ADMIN only
+  if (pathname === "/error-logs" || pathname.startsWith("/error-logs/")) {
+    return userRole === "SUPER_ADMIN";
+  }
+
   // 1. Root, dashboard, and manual guides are accessible by all staff members
   if (
     pathname === "/" ||

@@ -1,4 +1,5 @@
 import { uploadImagesDirectlyToR2 } from "@/services/uploads.service";
+import { buildBackendError } from "@/utils/errorHelper";
 
 export type DestinationLanguage = "en" | "ja" | "fr";
 
@@ -34,21 +35,8 @@ export interface DestinationPreview {
   heroImage: string | null;
 }
 
-function parseErrorMessage(errorData: unknown, fallback: string): string {
-  if (!errorData) return fallback;
-  if (typeof errorData === "object" && errorData !== null) {
-    const errObj = errorData as Record<string, unknown>;
-    if (Array.isArray(errObj.message)) {
-      return errObj.message.join(", ");
-    }
-    if (typeof errObj.message === "string") {
-      return errObj.message;
-    }
-    if (typeof errObj.error === "string") {
-      return String(errObj.error);
-    }
-  }
-  return fallback;
+function parseError(errorData: unknown, fallback: string, status?: number): Error {
+  return buildBackendError(errorData, fallback, status);
 }
 
 class DestinationService {
@@ -80,7 +68,7 @@ class DestinationService {
 
     if (!res.ok) {
       const error = await res.json().catch(() => ({}));
-      throw new Error(parseErrorMessage(error, "Failed to create destination"));
+      throw parseError(error, "Failed to create destination", res.status);
     }
 
     return res.json();
@@ -96,7 +84,7 @@ class DestinationService {
 
     if (!res.ok) {
       const error = await res.json().catch(() => ({}));
-      throw new Error(parseErrorMessage(error, "Failed to fetch admin destinations"));
+      throw parseError(error, "Failed to fetch admin destinations", res.status);
     }
 
     return res.json();
@@ -112,7 +100,7 @@ class DestinationService {
 
     if (!res.ok) {
       const error = await res.json().catch(() => ({}));
-      throw new Error(parseErrorMessage(error, "Failed to fetch destination details"));
+      throw parseError(error, "Failed to fetch destination details", res.status);
     }
 
     return res.json();
@@ -129,7 +117,7 @@ class DestinationService {
 
     if (!res.ok) {
       const error = await res.json().catch(() => ({}));
-      throw new Error(parseErrorMessage(error, "Failed to update destination"));
+      throw parseError(error, "Failed to update destination", res.status);
     }
 
     return res.json();
@@ -145,7 +133,7 @@ class DestinationService {
 
     if (!res.ok) {
       const error = await res.json().catch(() => ({}));
-      throw new Error(parseErrorMessage(error, "Failed to fetch destination previews"));
+      throw parseError(error, "Failed to fetch destination previews", res.status);
     }
 
     return res.json();
@@ -162,7 +150,7 @@ class DestinationService {
 
     if (!res.ok) {
       const error = await res.json().catch(() => ({}));
-      throw new Error(parseErrorMessage(error, "Failed to fetch destination package previews"));
+      throw parseError(error, "Failed to fetch destination package previews", res.status);
     }
 
     return res.json();
@@ -178,7 +166,7 @@ class DestinationService {
 
     if (!res.ok) {
       const error = await res.json().catch(() => ({}));
-      throw new Error(parseErrorMessage(error, "Failed to delete destination"));
+      throw parseError(error, "Failed to delete destination", res.status);
     }
 
     return res.json();

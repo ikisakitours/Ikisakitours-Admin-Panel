@@ -424,6 +424,27 @@ The Ikisaki Tours Admin Panel implements an enterprise-grade Zero-Trust authenti
   - **Mode 2 — Direct Raw JSON Editor**: In-browser monospace code editor allowing administrators to paste, format, clear, and review raw JSON payloads.
   - **Mode 3 — ⚡ 1-Click Paste & Apply Engine (`handleQuickPasteAndApply`)**: Directly reads system clipboard content via `navigator.clipboard.readText()`, executes regex sanitization to strip markdown code blocks (````json ... ````), dynamically detects languages, deep-merges nested pricing configurations, and populates the entire form in a single click without opening Notepad or managing intermediate files.
 
+### 14. Unified Drag-and-Drop Media Reordering & Non-Destructive In-Place Cropping (`SortableMediaGallery`)
+
+- **Shared Sortable Gallery Engine (`src/components/SortableMediaGallery.tsx` & `src/utils/mediaGalleryHelper.ts`)**:
+  - Unified across Tour Packages (`GallerySection.tsx`), Blog Articles (`ImageUploader.tsx`), and Destinations (`DestinationMedia.tsx`).
+  - Supports HTML5 drag-and-drop reordering (`reorderMediaItems`) with live `#1 ★ Cover / ★ Hero`, `#2`, `#3` index badges and drop-target overlays (`Move to #X`).
+- **Mixed Saved + New Upload Ordering in Edit Mode (`resolveOrderedMediaUrls`)**:
+  - Edit views (`managepackages/page.tsx`, `BlogForm.tsx`, `DestinationForm.tsx`) manage a unified `Array<string | File>` list, allowing newly cropped WebP `File` items to be dragged directly before existing Cloudflare R2 URLs (even to `#1 Cover / Hero`) before saving.
+  - On submit, `resolveOrderedMediaUrls` uploads only pending `File` entries to R2 and maps the resulting URLs back into the exact user-dragged sequence.
+- **Non-Destructive In-Place Re-Cropping (`recropIndex`)**:
+  - Clicking the Crop button on an attached image opens `ImageCropperModal` using `originalSourceFile` and replaces the item in-place at `recropIndex` on confirmation; cancelling preserves the original item and position.
+
+### 15. Developer Error Logs Monitor (`/error-logs`, `SUPER_ADMIN` Only) & Reference ID Toasts
+
+- **Strict `SUPER_ADMIN` Isolation**:
+  - `/error-logs` is flagged `superAdminOnly: true` in `sidebarData.ts`, filtered in `Sidebar.tsx` (`visibleNavGroups`), and enforced in `staffRoles.ts` (`isRoutePermitted`) so non-`SUPER_ADMIN` staff never see the sidebar link or stack traces.
+- **Vercel-Style PostgreSQL Diagnostics (`src/services/errorLogs.service.ts` & `src/app/error-logs/`)**:
+  - Connects to the backend `AllExceptionsFilter` & `system_error_logs` endpoints: `GET /api/error-logs`, `GET /api/error-logs/:id`, `PATCH /api/error-logs/:id/resolve` (unwrapping `{ success, message, data }`), and `DELETE /api/error-logs/clear?onlyResolved=true`.
+  - Features `ErrorLogSummaryBar` (`Total Errors`, `Unresolved`, `Critical Unresolved`, `Last 24h`), `ErrorLogFilters` (debounced search on `errorId`, `path`, `technicalMessage`, `errorCode`, plus `Severity`, `Method`, `Status`, `Refresh`, `Clear Resolved`), `ErrorLogTable` (monospace Vercel stream with defensive badge guards & pagination), and `ErrorDetailModal` (displaying `adminMessage`, `technicalMessage`, scrollable `stackTrace`, formatted `requestContext` JSON, `userContext`, copy buttons, and `Mark as Resolved` / `Reopen`).
+- **Admin Toast Reference IDs (`src/utils/errorHelper.ts`)**:
+  - Added `buildBackendError` to preserve `errorId` on thrown `Error` instances across `api-client.ts`, `package.service.ts`, `blog.service.ts`, and `destination.service.ts`, while `formatBackendErrorMessage` appends `(Ref: ERR-...)` in `AdminToast` for quick developer escalation.
+
 ---
 
 ## API Service Layer Reference
@@ -449,6 +470,7 @@ All backend communication lives in strongly typed modules under [`admin-panel/sr
 | `contact.service.ts`         | `/contacts`, `/contacts/:id`                                                        | Public Contact Us inquiry inbox & deletion                                                                          |
 | `users.service.ts`           | `/auth/users`, `/auth/users/:id/status`                                             | Customer listing & VIP / Access / Verified toggles                                                                  |
 | `legaldocs.service.ts`       | `/legal-docs`                                                                       | Multilingual Legal Document CMS CRUD                                                                                |
+| `errorLogs.service.ts`       | `/error-logs`, `/error-logs/:id`, `/error-logs/:id/resolve`, `/error-logs/clear`    | `SUPER_ADMIN` Developer Error Logs (`system_error_logs`) listing, inspection, resolve & cleanup                     |
 
 ---
 
