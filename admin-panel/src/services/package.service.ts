@@ -1,5 +1,6 @@
 import { PackageFormData } from "@/app/addpackage/types/package.types";
 import { uploadImagesDirectlyToR2 } from "@/services/uploads.service";
+import { buildBackendError } from "@/utils/errorHelper";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api";
 
@@ -13,21 +14,8 @@ function getPackageHeaders(isJson: boolean = true): Record<string, string> {
   };
 }
 
-function parseErrorMessage(errorData: unknown, fallback: string): string {
-  if (!errorData) return fallback;
-  if (typeof errorData === "object" && errorData !== null) {
-    const errObj = errorData as Record<string, unknown>;
-    if (Array.isArray(errObj.message)) {
-      return errObj.message.join(", ");
-    }
-    if (typeof errObj.message === "string") {
-      return errObj.message;
-    }
-    if (typeof errObj.error === "string") {
-      return String(errObj.error);
-    }
-  }
-  return fallback;
+function parseError(errorData: unknown, fallback: string, status?: number): Error {
+  return buildBackendError(errorData, fallback, status);
 }
 
 export interface PackageListItem {
@@ -101,7 +89,7 @@ export const packageService = {
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
-      throw new Error(parseErrorMessage(errorData, "Failed to create package"));
+      throw parseError(errorData, "Failed to create package", response.status);
     }
 
     return await response.json();
@@ -115,7 +103,7 @@ export const packageService = {
     });
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
-      throw new Error(parseErrorMessage(errorData, "Failed to fetch packages"));
+      throw parseError(errorData, "Failed to fetch packages", response.status);
     }
     return await response.json();
   },
@@ -128,7 +116,7 @@ export const packageService = {
     });
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
-      throw new Error(parseErrorMessage(errorData, "Failed to fetch package details"));
+      throw parseError(errorData, "Failed to fetch package details", response.status);
     }
     return await response.json();
   },
@@ -182,7 +170,7 @@ export const packageService = {
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
-      throw new Error(parseErrorMessage(errorData, "Failed to update package"));
+      throw parseError(errorData, "Failed to update package", response.status);
     }
 
     return await response.json();
@@ -206,7 +194,7 @@ export const packageService = {
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
-      throw new Error(parseErrorMessage(errorData, "Failed to delete package"));
+      throw parseError(errorData, "Failed to delete package", response.status);
     }
 
     return await response.json();

@@ -106,16 +106,29 @@ export default function Sidebar() {
 
   // Role-based navigation filtering using centralized role permissions
   const visibleNavGroups = useMemo(() => {
-    // Prevent SSR hydration mismatch: on initial SSR pre-render keep static navGroups consistent
-    if (!mounted || !adminUser) return navGroups;
+    const isSuperAdmin = mounted && adminUser?.role === "SUPER_ADMIN";
+
+    // Filter out SUPER_ADMIN-only items when user is not verified as SUPER_ADMIN
+    const baseGroups = isSuperAdmin
+      ? navGroups
+      : (navGroups
+          .map((group) => {
+            const allowedItems = group.items.filter((item) => !item.superAdminOnly);
+            if (allowedItems.length === 0) return null;
+            return { ...group, items: allowedItems };
+          })
+          .filter(Boolean) as NavGroup[]);
+
+    // Prevent SSR hydration mismatch before mount or when adminUser is not loaded yet
+    if (!mounted || !adminUser) return baseGroups;
 
     const role = adminUser.role;
-    if (role === "SUPER_ADMIN") return navGroups;
+    if (role === "SUPER_ADMIN") return baseGroups;
 
     const roleMeta = getRoleMeta(role);
-    if (!roleMeta || roleMeta.allowedRoutes.includes("*")) return navGroups;
+    if (!roleMeta || roleMeta.allowedRoutes.includes("*")) return baseGroups;
 
-    return navGroups
+    return baseGroups
       .map((group) => {
         const allowedItems = group.items.filter((item) =>
           roleMeta.allowedRoutes.includes(item.href)

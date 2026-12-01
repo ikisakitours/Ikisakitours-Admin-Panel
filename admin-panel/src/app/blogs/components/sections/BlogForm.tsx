@@ -8,6 +8,7 @@ import { DraftRecoveryBanner } from "@/components/DraftRecoveryBanner";
 import { AdminToast, type AdminToastState, type ToastVariant } from "@/components/AdminToast";
 import { FormReadinessDrawer, FormReadinessItem } from "@/components/FormReadinessDrawer";
 import { formatBackendErrorMessage } from "@/utils/errorHelper";
+import { resolveOrderedMediaUrls, type MediaGalleryItem } from "@/utils/mediaGalleryHelper";
 import JsonImporter from "./JsonImporter";
 import MultilingualEditor from "./MultilingualEditor";
 import ImageUploader from "./ImageUploader";
@@ -28,8 +29,7 @@ export default function BlogForm({
     const isEditMode = Boolean(initialData?.id);
 
     const [loading, setLoading] = useState(false);
-    const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
-    const [existingImages, setExistingImages] = useState<string[]>(() => initialData?.images || []);
+    const [mediaItems, setMediaItems] = useState<MediaGalleryItem[]>(() => initialData?.images || []);
     const [isCustomSlug, setIsCustomSlug] = useState<boolean>(() => Boolean(initialData?.slug));
 
     // Toast Notification System
@@ -37,10 +37,6 @@ export default function BlogForm({
     const notify = useCallback((message: string, variant: ToastVariant = "info") => {
         setToast({ id: Date.now(), message, variant });
     }, []);
-
-    const handleRemoveExistingImage = (index: number) => {
-        setExistingImages((prev) => prev.filter((_, i) => i !== index));
-    };
 
     // Dynamic language management
     const [activeLang, setActiveLang] = useState<string>("en");
@@ -138,8 +134,7 @@ export default function BlogForm({
                 author: initialData.author || "",
                 blog: { en: "", ja: "", ...(initialData.blog || {}) },
             });
-            setExistingImages(initialData.images || []);
-            setSelectedFiles([]);
+            setMediaItems(initialData.images || []);
         }
     }, [initialData]);
 
@@ -211,22 +206,6 @@ export default function BlogForm({
     const handleSlugChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         setIsCustomSlug(true);
         setFormData({ ...formData, slug: slugify(e.target.value) });
-    };
-
-    const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-        if (e.target.files) {
-            const currentTotal = existingImages.length + selectedFiles.length;
-            const remainingSlots = Math.max(0, 6 - currentTotal);
-            const incoming = Array.from(e.target.files).slice(0, remainingSlots);
-            if (incoming.length > 0) {
-                setSelectedFiles((prev) => [...prev, ...incoming]);
-            }
-            e.target.value = "";
-        }
-    };
-
-    const removeFile = (index: number) => {
-        setSelectedFiles((prev) => prev.filter((_, i) => i !== index));
     };
 
     // Form Readiness checklist tracking every single blog field
@@ -328,7 +307,7 @@ export default function BlogForm({
         {
             id: "blog_images",
             label: "Article Images (≥ 1 Photo)",
-            isComplete: existingImages.length + selectedFiles.length > 0,
+            isComplete: mediaItems.length > 0,
             elementId: "blog_input_images",
             hint: "Featured banner and gallery photos",
         },
@@ -377,7 +356,7 @@ export default function BlogForm({
             return;
         }
 
-        if (existingImages.length + selectedFiles.length === 0) {
+        if (mediaItems.length === 0) {
             notify("Please attach at least one photo for this blog article.", "warning");
             return;
         }
@@ -385,12 +364,9 @@ export default function BlogForm({
         setLoading(true);
 
         try {
-            let newUploadedUrls: string[] = [];
-            if (selectedFiles.length > 0) {
-                newUploadedUrls = await blogService.uploadImages(selectedFiles, "blog-images");
-            }
-
-            const finalImages = [...existingImages, ...newUploadedUrls];
+            const finalImages = await resolveOrderedMediaUrls(mediaItems, (files) =>
+                blogService.uploadImages(files, "blog-images")
+            );
 
             const blogPayload: BlogPayload = {
                 title: formData.title,
@@ -412,8 +388,7 @@ export default function BlogForm({
                 clearDraft();
                 notify(`Blog article created successfully! ID: ${newPost.id}`, "success");
 
-                setSelectedFiles([]);
-                setExistingImages([]);
+                setMediaItems([]);
                 setIsCustomSlug(false);
                 setActiveLang("en");
                 setAvailableLanguages(["en", "ja"]);
@@ -517,10 +492,8 @@ export default function BlogForm({
             {/* Component 3: Image Uploader (Hidden when hideImageUpload is true) */}
             {!hideImageUpload && (
                 <ImageUploader
-                    existingImages={existingImages}
-                    onRemoveExisting={handleRemoveExistingImage}
-                    selectedFiles={selectedFiles}
-                    setSelectedFiles={setSelectedFiles}
+                    items={mediaItems}
+                    setItems={setMediaItems}
                     disabled={loading}
                 />
             )}

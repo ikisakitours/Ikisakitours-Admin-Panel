@@ -8,6 +8,7 @@ import { DraftRecoveryBanner } from "@/components/DraftRecoveryBanner";
 import { AdminToast, type AdminToastState, type ToastVariant } from "@/components/AdminToast";
 import { FormReadinessDrawer, FormReadinessItem } from "@/components/FormReadinessDrawer";
 import { formatBackendErrorMessage } from "@/utils/errorHelper";
+import { resolveOrderedMediaUrls, type MediaGalleryItem } from "@/utils/mediaGalleryHelper";
 import DestinationBasicInfo from "./DestinationBasicInfo";
 import DestinationContent from "./DestinationContent";
 import DestinationMedia from "./DestinationMedia";
@@ -30,8 +31,7 @@ export default function DestinationForm({
   const isEditMode = Boolean(initialData?.id);
 
   const [loading, setLoading] = useState(false);
-  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
-  const [existingImages, setExistingImages] = useState<string[]>(() => initialData?.images || []);
+  const [mediaItems, setMediaItems] = useState<MediaGalleryItem[]>(() => initialData?.images || []);
   const [isCustomSlug, setIsCustomSlug] = useState<boolean>(() => Boolean(initialData?.slug));
   const [slug, setSlug] = useState<string>(() => initialData?.slug || "");
 
@@ -40,10 +40,6 @@ export default function DestinationForm({
   const notify = useCallback((message: string, variant: ToastVariant = "info") => {
     setToast({ id: Date.now(), message, variant });
   }, []);
-
-  const handleRemoveExistingImage = (index: number) => {
-    setExistingImages((prev) => prev.filter((_, i) => i !== index));
-  };
 
   // Active language tab selected in admin form
   const [activeLang, setActiveLang] = useState<string>("en");
@@ -186,8 +182,7 @@ export default function DestinationForm({
         });
       }
 
-      setExistingImages(initialData.images || []);
-      setSelectedFiles([]);
+      setMediaItems(initialData.images || []);
     }
   }, [initialData]);
 
@@ -340,7 +335,7 @@ export default function DestinationForm({
       return;
     }
 
-    if (existingImages.length + selectedFiles.length === 0) {
+    if (mediaItems.length === 0) {
       notify("Please attach at least one photo for this destination.", "warning");
       return;
     }
@@ -348,12 +343,9 @@ export default function DestinationForm({
     setLoading(true);
 
     try {
-      let newUploadedUrls: string[] = [];
-      if (selectedFiles.length > 0) {
-        newUploadedUrls = await destinationService.uploadImages(selectedFiles);
-      }
-
-      const finalImages = [...existingImages, ...newUploadedUrls];
+      const finalImages = await resolveOrderedMediaUrls(mediaItems, (files) =>
+        destinationService.uploadImages(files)
+      );
 
       // Sanitize highlights per language
       const cleanedHighlights: Record<string, string[]> = {};
@@ -389,8 +381,7 @@ export default function DestinationForm({
         notify(`Destination created successfully! ID: ${newDest.id}`, "success");
 
         // Reset Form
-        setSelectedFiles([]);
-        setExistingImages([]);
+        setMediaItems([]);
         setIsCustomSlug(false);
         setSlug("");
         setActiveLang("en");
@@ -463,7 +454,7 @@ export default function DestinationForm({
     {
       id: "dest_images",
       label: "Photos (≥ 1 Image)",
-      isComplete: existingImages.length + selectedFiles.length > 0,
+      isComplete: mediaItems.length > 0,
       elementId: "dest_input_images",
       hint: "Hero banner and gallery photos",
     },
@@ -690,10 +681,8 @@ export default function DestinationForm({
       {!hideImageUpload && (
         <div id="dest_section_media">
           <DestinationMedia
-            existingImages={existingImages}
-            onRemoveExisting={handleRemoveExistingImage}
-            selectedFiles={selectedFiles}
-            setSelectedFiles={setSelectedFiles}
+            items={mediaItems}
+            setItems={setMediaItems}
             disabled={loading}
             maxImages={6}
           />

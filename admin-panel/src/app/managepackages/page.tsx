@@ -19,6 +19,7 @@ import { useFormDraft } from "@/hooks/useFormDraft";
 import { DraftRecoveryBanner } from "@/components/DraftRecoveryBanner";
 import { uploadImagesDirectlyToR2 } from "@/services/uploads.service";
 import { formatBackendErrorMessage } from "@/utils/errorHelper";
+import { resolveOrderedMediaUrls, type MediaGalleryItem } from "@/utils/mediaGalleryHelper";
 import FormReadinessDrawer, { FormReadinessItem } from "@/components/FormReadinessDrawer";
 import {
   ArrowLeft,
@@ -43,8 +44,7 @@ export default function ManagePackagesPage() {
   const [loadingPackage, setLoadingPackage] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [formData, setFormData] = useState<PackageFormData | null>(null);
-  const [existingGallery, setExistingGallery] = useState<string[]>([]);
-  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [galleryItems, setGalleryItems] = useState<MediaGalleryItem[]>([]);
 
   // Filters & Controls
   const [searchQuery, setSearchQuery] = useState<string>("");
@@ -124,8 +124,7 @@ export default function ManagePackagesPage() {
       setAvailableLanguages(Array.from(discoveredLangs));
       setFormData(data);
       const rawGallery = (data as any).gallery || [];
-      setExistingGallery(Array.isArray(rawGallery) ? rawGallery : []);
-      setSelectedFiles([]);
+      setGalleryItems(Array.isArray(rawGallery) ? rawGallery : []);
     } catch (err: any) {
       notify("Failed to load package details: " + formatBackendErrorMessage(err), "error");
       setEditingSlug(null);
@@ -134,11 +133,7 @@ export default function ManagePackagesPage() {
     }
   };
 
-  const handleRemoveExistingImage = (index: number) => {
-    setExistingGallery((prev) => prev.filter((_, i) => i !== index));
-  };
-
-  // Submit updates via PATCH with Cloudflare R2 gallery URLs
+  // Submit updates via PATCH with Cloudflare R2 gallery URLs (preserving exact drag-and-drop order)
   const handleUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData || !editingSlug) return;
@@ -158,26 +153,23 @@ export default function ManagePackagesPage() {
       notify("Please enter a valid base price (>= 0).", "warning");
       return;
     }
-    if (existingGallery.length + selectedFiles.length === 0) {
+    if (galleryItems.length === 0) {
       notify("Please keep or attach at least one gallery image.", "warning");
       return;
     }
 
     setSubmitting(true);
     try {
-      let newUploadedUrls: string[] = [];
-      if (selectedFiles.length > 0) {
-        newUploadedUrls = await uploadImagesDirectlyToR2(selectedFiles, "package-images");
-      }
-      const finalGallery = [...existingGallery, ...newUploadedUrls];
+      const finalGallery = await resolveOrderedMediaUrls(galleryItems, (files) =>
+        uploadImagesDirectlyToR2(files, "package-images")
+      );
 
       await packageService.updatePackage(editingSlug, formData, finalGallery);
       clearDraft();
       notify("Package updated successfully!", "success");
       setEditingSlug(null);
       setFormData(null);
-      setExistingGallery([]);
-      setSelectedFiles([]);
+      setGalleryItems([]);
       fetchPackages();
     } catch (err: any) {
       notify("Error updating package: " + formatBackendErrorMessage(err), "error");
@@ -390,7 +382,7 @@ export default function ManagePackagesPage() {
       {
         id: "pkg-gallery",
         label: "Gallery Photos (≥ 1 Photo)",
-        isComplete: existingGallery.length + selectedFiles.length > 0,
+        isComplete: galleryItems.length > 0,
         elementId: "pkg_input_gallery",
         hint: "At least one showcase tour photo",
       },
@@ -520,7 +512,7 @@ export default function ManagePackagesPage() {
         hint: "Full background narrative (JA)",
       },
     ];
-  }, [formData, locale, existingGallery.length, selectedFiles.length]);
+  }, [formData, locale, galleryItems.length]);
 
   // Helper type-safe setter for sub-components
   const safeSetFormData = setFormData as React.Dispatch<React.SetStateAction<PackageFormData>>;
@@ -647,6 +639,7 @@ export default function ManagePackagesPage() {
                 onClick={() => {
                   setEditingSlug(null);
                   setFormData(null);
+                  setGalleryItems([]);
                 }}
                 className="flex items-center gap-1.5 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition-all cursor-pointer"
               >
@@ -845,10 +838,8 @@ export default function ManagePackagesPage() {
                 </div>
                 <div id="edit-package-gallery-section">
                   <GallerySection
-                    existingUrls={existingGallery}
-                    onRemoveExisting={handleRemoveExistingImage}
-                    selectedFiles={selectedFiles}
-                    setSelectedFiles={setSelectedFiles}
+                    items={galleryItems}
+                    setItems={setGalleryItems}
                     disabled={submitting}
                   />
                 </div>
@@ -937,8 +928,7 @@ export default function ManagePackagesPage() {
                     onClick={() => {
                       setEditingSlug(null);
                       setFormData(null);
-                      setExistingGallery([]);
-                      setSelectedFiles([]);
+                      setGalleryItems([]);
                     }}
                     className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition-all cursor-pointer"
                   >

@@ -1448,4 +1448,25 @@ export const TROUBLESHOOTING_GUIDE_ITEMS: TroubleshootingItemData[] = [
     solution:
       "The new AI Studio simplifies this into 2 steps: 1) In Section 12 (/manual), select your module (Tour Packages, Destinations, or Blogs), choose One-Day or Multi-Day type, and click 'Copy AI Prompt with JSON'. Paste it into Gemini or ChatGPT, type your rough notes at the bottom, and copy the AI's output. 2) In the module's Uploader, click the amber '1-Click Paste & Apply' button. The system reads your clipboard directly, automatically strips markdown code blocks (```json), parses the data, and populates all multilingual titles, itineraries, and pricing notes in 1 click without ever opening Notepad.",
   },
+  {
+    question: "How can I change the order of uploaded photos (or pick a different Cover / Hero photo) without deleting them?",
+    module: "Media & Photo Gallery",
+    cause: "Sometimes photos are added in the wrong order, or you want a photo from the middle of the gallery to become the main #1 Cover / Hero image.",
+    solution:
+      "In Tour Packages, Blogs, and Destinations (both when creating and editing), simply click and drag any photo card to move it into the spot you want. Every card shows its position number (#1, #2, #3...). Dropping any photo into position #1 automatically makes it the main Cover / Hero photo. When editing existing items, you can even drag newly added photos ahead of older saved photos, and re-cropping a photo keeps it safely in its exact spot.",
+  },
+  {
+    question: "What does the short '(Ref: ERR-...)' code at the end of a red error popup mean?",
+    module: "Error Alerts & Support",
+    cause: "When an unexpected issue happens while saving or loading, the system records the full details in the background and gives your alert a unique tracking number.",
+    solution:
+      "You do not need to troubleshoot the technical details yourself. Simply read the main message shown in the red popup, and if the problem continues, share that short reference code (for example, ERR-004FB3FE) with your Super Admin so they can locate and fix the exact issue immediately.",
+  },
+  {
+    question: "Who can view the Developer Error Logs page (/error-logs) and how does it work?",
+    module: "Super Admin & Error Monitoring",
+    cause: "Only the Super Admin should see internal error details, while keeping normal staff workspaces clean and focused.",
+    solution:
+      "The Developer Error Logs page in the sidebar is strictly visible to the Super Admin only. It displays live counts (Total Errors, Unresolved, Critical Unresolved, Last 24h), lets you search by ERR-... reference code or filter by status, and opens a full details window when you click any row. From there, you can copy details, mark an issue as Resolved (or Reopen it), and use 'Clear Resolved' to remove finished entries.",
+  },
 ];

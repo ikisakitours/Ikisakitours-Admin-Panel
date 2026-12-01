@@ -1,4 +1,5 @@
 import { uploadImagesDirectlyToR2 } from "@/services/uploads.service";
+import { buildBackendError } from "@/utils/errorHelper";
 
 export type BlogLanguage = "en" | "ja" | "fr";
 
@@ -15,21 +16,8 @@ export interface BlogPayload {
   isLive?: boolean;
 }
 
-function parseErrorMessage(errorData: unknown, fallback: string): string {
-  if (!errorData) return fallback;
-  if (typeof errorData === "object" && errorData !== null) {
-    const errObj = errorData as Record<string, unknown>;
-    if (Array.isArray(errObj.message)) {
-      return errObj.message.join(", ");
-    }
-    if (typeof errObj.message === "string") {
-      return errObj.message;
-    }
-    if (typeof errObj.error === "string") {
-      return String(errObj.error);
-    }
-  }
-  return fallback;
+function parseError(errorData: unknown, fallback: string, status?: number): Error {
+  return buildBackendError(errorData, fallback, status);
 }
 
 class BlogService {
@@ -61,7 +49,7 @@ class BlogService {
 
     if (!res.ok) {
       const error = await res.json().catch(() => ({}));
-      throw new Error(parseErrorMessage(error, "Failed to create blog"));
+      throw parseError(error, "Failed to create blog", res.status);
     }
 
     return res.json();
@@ -77,7 +65,7 @@ class BlogService {
 
     if (!res.ok) {
       const error = await res.json().catch(() => ({}));
-      throw new Error(parseErrorMessage(error, "Failed to fetch admin blogs"));
+      throw parseError(error, "Failed to fetch admin blogs", res.status);
     }
 
     return res.json();
@@ -93,7 +81,7 @@ class BlogService {
 
     if (!res.ok) {
       const error = await res.json().catch(() => ({}));
-      throw new Error(parseErrorMessage(error, "Failed to fetch blog details"));
+      throw parseError(error, "Failed to fetch blog details", res.status);
     }
 
     return res.json();
@@ -110,7 +98,7 @@ class BlogService {
 
     if (!res.ok) {
       const error = await res.json().catch(() => ({}));
-      throw new Error(parseErrorMessage(error, "Failed to update blog"));
+      throw parseError(error, "Failed to update blog", res.status);
     }
 
     return res.json();
@@ -126,7 +114,7 @@ class BlogService {
 
     if (!res.ok) {
       const error = await res.json().catch(() => ({}));
-      throw new Error(parseErrorMessage(error, "Failed to fetch blog previews"));
+      throw parseError(error, "Failed to fetch blog previews", res.status);
     }
 
     return res.json();
@@ -142,7 +130,7 @@ class BlogService {
 
     if (!res.ok) {
       const error = await res.json().catch(() => ({}));
-      throw new Error(parseErrorMessage(error, "Failed to delete blog post"));
+      throw parseError(error, "Failed to delete blog post", res.status);
     }
 
     return res.json();
@@ -178,7 +166,7 @@ class BlogService {
 
     if (!res.ok) {
       const error = await res.json().catch(() => ({}));
-      throw new Error(parseErrorMessage(error, "Failed to update like status"));
+      throw parseError(error, "Failed to update like status", res.status);
     }
 
     return res.json();
